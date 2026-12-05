@@ -1,8 +1,8 @@
 {
   "name": "Tafteesh Al-Rukab",
   "short_name": "Tafteesh Al-Rukab",
-  "start_url": "/Cairo_airport/",
-  "scope": "/Cairo_airport/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0b1320",
   "theme_color": "#0b1320",
