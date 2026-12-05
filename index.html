@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تفتيش الركاب - جمارك مطار القاهرة</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Cairo',Tahoma,sans-serif}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -100px,#1e3a5f 0%,#0f172a 55%,#020617 100%);color:#fff;min-height:100vh;padding:0}
+.topbar{background:linear-gradient(90deg,#0b2a4a,#122f52);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #c9a227}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.topbar-left b{font-size:19px}
+.top-icon{width:38px;height:38px;background:linear-gradient(180deg,#f5d76e,#c9a227);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.wrap{max-width:460px;margin:0 auto;padding:28px 16px 30px}
+.logo{width:100px;height:100px;margin:8px auto 12px;background:linear-gradient(180deg,#ffffff,#e8eef5);border-radius:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 15px 35px rgba(0,0,0,.4);border:2px solid #c9a227}
+h1{margin:8px 0 18px;text-align:center;font-size:28px;font-weight:900;line-height:1.35}
+.card{background:rgba(255,255,255,.98);color:#0f172a;padding:22px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#c9a227,#0b2a4a,#c9a227)}
+.card h2{margin:0 0 4px;font-size:21px;font-weight:900;color:#0b2a4a}
+.card p{margin:0;color:#475569;font-size:14px}
+label{display:block;text-align:right;margin:18px 0 8px;font-weight:700;color:#0b2a4a;font-size:14px}
+input{width:100%;padding:15px 14px;border-radius:14px;border:2px solid #e2e8f0;background:#f8fafc;color:#0f172a;font-size:18px;font-weight:700;text-align:center;direction:ltr;outline:none}
+input:focus{border-color:#0b2a4a;background:#fff}
+button{width:100%;padding:15px;border-radius:14px;border:none;margin-top:12px;font-size:16px;font-weight:900;cursor:pointer}
+.btn-main{background:linear-gradient(180deg,#1e4a7a,#0b2a4a);color:#fff}
+.btn-ghost{background:#f1f5f9;color:#0b2a4a;border:1px solid #e2e8f0}
+.btn-green{background:#16a34a;color:#fff} .btn-red{background:#dc2626;color:#fff} .btn-orange{background:#f59e0b;color:#000}
+.hidden{display:none}
+.req{background:#0f172a;color:#fff;padding:12px;border-radius:12px;margin-top:10px;text-align:right}
+#toast{position:fixed;top:10px;left:10px;right:10px;background:#f59e0b;color:#000;padding:15px;border-radius:14px;font-weight:900;text-align:center;display:none;z-index:999}
+.spinner{font-size:44px;animation:spin 1.5s linear infinite;display:inline-block}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.waitBox{background:linear-gradient(180deg,#fffbeb,#fef3c7);border:2px dashed #c9a227;padding:20px;border-radius:16px;margin-top:16px;text-align:center;color:#0f172a}
+.waitBox h3{margin:6px 0;color:#0b2a4a}
+.waitBox p{color:#475569}
+.badge{background:#dc2626;color:#fff;padding:2px 10px;border-radius:20px;font-size:14px}
+#debug{color:#b45309;font-size:13px;min-height:18px;text-align:center;font-weight:700;margin-top:8px}
+.admin-card{background:#1e293b;color:#fff;padding:18px;border-radius:18px}
+.admin-card input{background:#0f172a;color:#fff;border-color:#334155}
+.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:18px;letter-spacing:.5px}
+.footer b{color:#e2e8f0}
+.log-box{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px;margin-top:12px;text-align:right}
+.log-box small{color:#94a3b8;display:block;margin-top:4px}
+.seen-pill{display:inline-block;background:#1e3a5f;color:#fde68a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;margin-top:4px}
+.search-chip{display:inline-block;background:#1e293b;border:1px solid #475569;color:#f8fafc;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;margin:3px 2px}
+.scan-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.scan-item{width:76px;text-align:center}
+.scan-item img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1.5px solid #c9a227;cursor:pointer;display:block}
+.scan-item span{font-size:10px;color:#cbd5e1;display:block;margin-top:2px}
+#imgModal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#imgModal img{max-width:100%;max-height:75vh;border-radius:14px;border:2px solid #c9a227}
+#imgModal p{color:#e2e8f0;font-size:13px;margin:10px 0;text-align:center;max-width:460px}
+#homePage{background:#F6F7F9;min-height:100vh;padding-bottom:20px;color:#0f172a;border-radius:22px;overflow:hidden}
+#homePage .header{background:linear-gradient(135deg,#0B1D2A 0%,#123A4A 45%,#1B5E5A 100%);padding:22px 18px;border-radius:0 0 26px 26px;box-shadow:0 10px 25px rgba(11,29,42,.25);position:relative}
+#homePage .gold{height:3px;background:linear-gradient(90deg,#C9A227,#FFD86B,#C9A227)}
+#homePage .cards{padding:22px 18px 0;display:flex;flex-direction:column;gap:16px}
+#homePage .card{background:#fff;padding:18px;border-radius:20px;display:flex;align-items:center;gap:16px;cursor:pointer}
+#homePage .card b{font-size:20px;color:#0A1E5C}
+#homePage .footer-note{text-align:center;color:#94A3B8;font-size:13px;font-weight:700;margin:24px 18px 0}
+#adminBell{position:absolute;top:14px;left:14px;width:42px;height:42px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;z-index:5}
+#reqBadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;background:#dc2626;color:#fff;border:2px solid #fff;border-radius:20px;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+#elbenoodPage{display:none;background:#f4f5f7;padding:0 12px 20px;min-height:100vh;color:#0f172a;border-radius:22px}
+#elbenoodPage .header{background:#0a1e5c;color:#fff;text-align:center;padding:26px 10px 34px;border-radius:0 0 28px 28px;margin:0 -12px}
+#elbenoodPage .header h1{margin:0}
+#elbenoodPage input{width:100%;padding:16px;border:0;border-radius:16px;font-size:16px;outline:none;box-shadow:0 3px 12px rgba(0,0,0,.08);margin-top:16px;box-sizing:border-box}
+#elbenoodPage .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px;width:100%;box-sizing:border-box}
+#elbenoodPage .box{border-radius:14px;padding:12px 2px 10px;text-align:center;color:#fff;cursor:pointer;min-height:98px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;overflow:hidden;word-break:break-word;overflow-wrap:break-word}
+#elbenoodPage .box div:first-child{font-size:32px !important;line-height:1}
+#elbenoodPage .box div:last-child{font-size:12px !important;font-weight:800;line-height:1.3;text-align:center;width:100%}
+#elbenoodPage .c1{background:linear-gradient(180deg,#7c3aed,#2563eb)}
+#elbenoodPage .c2{background:linear-gradient(180deg,#fb923c,#facc15)}
+#elbenoodPage .c3{background:linear-gradient(180deg,#14b8a6,#22c55e)}
+#elbenoodPage .c4{background:linear-gradient(180deg,#ec4899,#fb923c)}
+#elbenoodPage .calc{background:#fff;border-radius:22px;padding:18px;margin-top:20px;display:none;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+#elbenoodPage .calc.show{display:block}
+#elbenoodPage table{width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;display:none;overflow:hidden;border-radius:16px;box-shadow:0 6px 20px rgba(15,23,42,.08);border:1px solid #E2E8F0}
+#elbenoodPage table.show{display:table}
+#elbenoodPage th{background:#0a1e5c;color:#fff;padding:13px 8px;font-size:15px;font-weight:900}
+#elbenoodPage td{padding:13px 8px;font-weight:800;text-align:center;font-size:14px;line-height:1.4;color:#0f172a;border-bottom:1px solid #F1F5F9}
+#elbenoodPage tbody tr:nth-child(even) td{background:#F8FAFC}
+#elbenoodPage tbody tr:last-child td{border-bottom:none}
+#elbenoodPage .pill{display:inline-block;background:#EEF2FF;color:#0a1e5c;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap}
+#elbenoodPage .row-visa td{background:#0a1e5c !important;color:#fff !important;font-weight:900;font-size:15px}
+#elbenoodPage .row-cash td{background:#16a34a !important;color:#fff !important;font-weight:900;font-size:15px}
+#elbenoodPage .home-btn{width:60%;margin:14px auto 0;background:#fff;border:1.5px solid #0a1e5c;color:#0a1e5c;text-align:center;padding:9px;border-radius:20px;font-weight:800;cursor:pointer}
+#drugsPage{display:none;background:linear-gradient(180deg,#EEF1F6 0%,#F8FAFC 100%);padding:0 0 30px;min-height:100vh;color:#0f172a;border-radius:22px;overflow:hidden}
+#drugsPage .top{background:linear-gradient(135deg,#0B1D2A 0%,#123A4A 45%,#1B5E5A 78%,#C9A227 130%);color:#fff;text-align:center;padding:24px 20px 22px;position:relative;overflow:hidden;border-radius:0 0 28px 28px;box-shadow:0 12px 30px rgba(11,29,42,.30)}
+#drugsPage .top:before{content:"";position:absolute;width:240px;height:240px;background:radial-gradient(circle,rgba(201,162,39,.38),transparent 70%);top:-100px;left:-60px}
+#drugsPage .top:after{content:"";position:absolute;width:180px;height:180px;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%);bottom:-80px;right:-40px}
+#drugsPage .top h1{position:relative;margin:0;font-size:28px;line-height:1.35;letter-spacing:.2px}
+#drugsPage .top .badge{display:inline-block;margin-top:8px;background:rgba(255,255,255,.10);border:1px solid rgba(255,215,110,.65);color:#FFD86B;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;position:relative}
+#drugsPage .wrap{max-width:640px;margin:12px auto 0;padding:0 16px;position:relative;z-index:2}
+#drugsPage .searchBox{background:#fff;border-radius:22px;padding:10px;box-shadow:0 14px 35px rgba(11,29,42,.16);border:1px solid #E6EAF2;display:flex;align-items:center;gap:8px;margin-top:8px}
+#drugsPage .searchBox input{width:100%;padding:15px 10px;border:0;border-radius:14px;font-size:18px;font-weight:900;text-align:center;direction:rtl;outline:none;box-sizing:border-box;color:#0B1D2A;background:transparent}
+#drugsPage .card{display:none;background:#fff;border-radius:22px;padding:22px;margin-top:16px;text-align:center;border-top:6px solid #0B1D2A;box-shadow:0 12px 30px rgba(15,23,42,.10)}
+#drugsPage .card.show{display:block}
+#drugsPage .card.red{border-top-color:#C8102E;background:#FFF5F5}
+#drugsPage .card.orange{border-top-color:#F97316;background:#FFF7ED}
+#drugsPage .card.yellow{border-top-color:#CA8A04;background:#FEFCE8}
+#drugsPage .card.green{border-top-color:#16A34A;background:#ECFDF5}
+#drugsPage .card.purple{border-top-color:#7C3AED;background:#F5F3FF}
+#drugsPage .v{font-size:24px;font-weight:900;line-height:1.4}
+#drugsPage .v.red{color:#C8102E}
+#drugsPage .v.orange{color:#F97316}
+#drugsPage .v.yellow{color:#CA8A04}
+#drugsPage .v.green{color:#15803D}
+#drugsPage .v.purple{color:#7C3AED}
+#drugsPage .r{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px dashed #E2E8F0;font-weight:800;text-align:right}
+#drugsPage .r b{color:#0B1D2A;text-align:left}
+#drugsPage .home{max-width:640px;margin:16px auto 0;background:#fff;border:1.5px solid #123A4A;color:#123A4A;text-align:center;padding:13px;border-radius:16px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(11,29,42,.08)}
+#drugsPage .footer-note{text-align:center;color:#94A3B8;font-size:13px;font-weight:700;margin:18px 0 0}
+#inside{max-width:460px;margin:0 auto}
+#camOverlay{position:fixed;inset:0;background:#000;z-index:9999;display:none;flex-direction:column}
+#camOverlay video{width:100%;flex:1;object-fit:cover;background:#000}
+#camOverlay .camBtns{padding:14px;background:#0f172a;display:flex;gap:10px}
+#camOverlay .camBtns button{margin:0}
+.iconsCol{display:flex;flex-direction:column;gap:4px;align-items:center;flex-shrink:0}
+.iconsCol .ico{width:46px;height:46px;min-width:46px;border-radius:14px;background:linear-gradient(135deg,#0B1D2A,#1B5E5A);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.iconsCol .camIcon{width:46px;height:38px;border-radius:12px;background:#F1F5F9;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.camMenu{display:none;margin:8px auto 0;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:6px;max-width:280px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+.camMenu.show{display:flex;gap:6px;justify-content:center}
+.camMenu button{margin:0;padding:8px 6px;font-size:12px;font-weight:800;border-radius:10px}
+.goldLabel{font-weight:800;text-align:center;margin:0 0 5px;color:#0a1e5c;font-size:12px;line-height:1.3}
+.goldInput{border:2px solid #C9A227 !important;background:#FFFBEB !important;padding:10px 4px !important;font-size:16px !important}
+.goldInput[readonly]{background:#FEF3C7 !important;color:#92400E}
+.goldRow{display:flex;gap:6px;margin-top:10px;align-items:flex-end}
+.goldCol{flex:1;min-width:0}
+.goldOp{font-weight:900;font-size:20px;color:#0a1e5c;padding-bottom:8px;flex-shrink:0}
+#proceduresPage{display:none;background:#F6F7F9;min-height:100vh;padding-bottom:20px;color:#0f172a;border-radius:22px;overflow:hidden}
+#proceduresPage .header{background:linear-gradient(135deg,#0B1D2A 0%,#123A4A 45%,#1B5E5A 100%);color:#fff;text-align:center;padding:26px 16px 34px;border-radius:0 0 28px 28px}
+#proceduresPage .header h1{margin:0;font-size:24px;line-height:1.4}
+#proceduresPage .header p{color:#E2E8F0;font-size:13px;margin:8px 0 0}
+#proceduresPage .wrap2{padding:18px 14px 0;display:flex;flex-direction:column;gap:12px}
+#proceduresPage .proc{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 20px rgba(15,23,42,.08)}
+#proceduresPage .procHead{padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer}
+#proceduresPage .procHead b{font-size:17px;color:#0A1E5C;flex:1;text-align:right}
+#proceduresPage .procHead span{font-size:18px;color:#94A3B8}
+#proceduresPage .procBody{display:none;padding:0 16px 16px;line-height:1.9;font-size:14px;font-weight:700;color:#334155;text-align:right}
+#proceduresPage .proc.open .procBody{display:block}
+#proceduresPage .proc.open .procHead span{transform:rotate(180deg)}
+#proceduresPage .procBody ul{margin:8px 0;padding-right:18px}
+#proceduresPage .procBody li{margin-bottom:6px}
+#proceduresPage .procBody p{margin:0 0 12px;color:#334155;font-size:14px;line-height:1.9;font-weight:700}
+#proceduresPage .tag{display:inline-block;background:#FEF3C7;color:#92400E;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:900;margin:2px}
+#proceduresPage .tag.green{background:#DCFCE7;color:#166534}
+#proceduresPage .tag.red{background:#FEE2E2;color:#991B1B}
+#proceduresPage .home-btn{width:60%;margin:18px auto 0;background:#fff;border:1.5px solid #0a1e5c;color:#0a1e5c;text-align:center;padding:10px;border-radius:20px;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="imgModal" onclick="closeImgModal()"><img id="modalImg" src="" alt="صورة السكان"><p id="modalCaption"></p><button style="width:140px;background:#dc2626;color:#fff;margin:0" onclick="closeImgModal()">إغلاق ✖</button></div>
+<div id="camOverlay"><video id="camVideo" autoplay playsinline muted></video><div class="camBtns"><button style="background:#16a34a;color:#fff" onclick="takePhoto()">📸 التقط الصورة</button><button style="background:#dc2626;color:#fff" onclick="closeCamera()">✖ إلغاء</button></div></div>
+<div class="topbar"><div class="topbar-left"><div class="top-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5V11C4 16.5 7.5 21 12 22C16.5 21 20 16.5 20 11V5.5L12 2Z" fill="#0b2a4a"/><circle cx="10.5" cy="11" r="3.5" stroke="#f5d76e" stroke-width="1.8"/><path d="M13.5 13.8L17 17.3" stroke="#f5d76e" stroke-width="1.8" stroke-linecap="round"/></svg></div><b>تفتيش الركاب</b></div></div>
+<div class="wrap">
+<div id="home"><div class="logo"><svg width="62" height="62" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5V11C4 16.5 7.5 21 12 22C16.5 21 20 16.5 20 11V5.5L12 2Z" fill="#0b2a4a"/><path d="M12 2L4 5.5V11C4 16.5 7.5 21 12 22C16.5 21 20 16.5 20 11V5.5L12 2Z" stroke="#c9a227" stroke-width="1.2"/><circle cx="10.2" cy="10.5" r="3.6" stroke="#c9a227" stroke-width="1.8"/><path d="M13.2 13.2L17.2 17.2" stroke="#c9a227" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+<h1>أهلاً بيك في<br>تفتيش الركاب</h1>
+<div class="card">
+<label>الاسم الثلاثي</label><input id="nameInput" type="text" style="direction:rtl" autocomplete="off">
+<label>رقم الهاتف</label><input id="phoneInput" type="tel" maxlength="11" inputmode="numeric" autocomplete="off">
+<label>الكود - 4 أرقام</label><input id="codeInput" type="tel" maxlength="4" inputmode="numeric" autocomplete="off">
+<button id="loginBtn" class="btn-main" onclick="loginWithCode()">دخول بالكود →</button>
+<p style="text-align:center;margin-top:12px;color:#475569;font-size:13px">--- لسه معكش كود؟ ---</p>
+<button id="reqBtn" class="btn-main" style="background:#16a34a" onclick="requestCode()">طلب كود جديد +</button>
+<p id="debug"></p>
+<div id="waiting" class="waitBox hidden"><div class="spinner">⏳</div><h3>في انتظار الكود من عبد الرحمن</h3><p>أول ما عبد الرحمن يبعتلك الكود، اكتبه فوق مع رقمك وادخل على طول.</p><p><small id="waitingName"></small></p><p id="deviceWarn" style="display:none;color:#dc2626;font-weight:900;margin-top:8px">⚠️ هذا الرقم يحتاج لكود جديد</p></div>
+<div id="oldReqBox" class="hidden" style="margin-top:12px;background:#fffbeb;padding:12px;border-radius:12px;text-align:center;border:1px dashed #c9a227"><p style="color:#0f172a;font-weight:700">ليك طلب قديم مستني الموافقة</p><button class="btn-orange" onclick="showMyOldRequest()">عرض حالة طلبي</button></div>
+<button class="btn-ghost" onclick="showAdminLogin()">دخول الأدمن 🔐</button>
+<div id="adminLoginBox" class="hidden" style="margin-top:14px;background:#f8fafc;padding:14px;border-radius:14px;border:1px solid #e2e8f0"><p style="font-weight:900;color:#0b2a4a">دخول الأدمن بالإيميل والباسورد</p><p style="font-size:13px">اكتب إيميل وباسورد الأدمن اللي عملته في Firebase.</p><input id="adminEmailInput" type="email" style="margin-top:10px" autocomplete="off"><input id="adminPassInput" type="password" style="margin-top:10px" autocomplete="off"><button class="btn-main" onclick="loginAdminWithPassword()">دخول الأدمن 🔐</button><p id="adminLoginMsg" style="font-size:13px;color:#b45309;margin-top:8px"></p></div>
+</div><p class="footer">Developed by <b>Abdelrahman Hassan</b></p></div>
+<div id="admin" class="admin-card hidden"><h2>لوحة الأدمن - الإشعارات <span id="adminCount"></span></h2><p id="adminMsg" style="color:#fbbf24"></p><button class="btn-orange" onclick="enableNotif()">🔔 فعل التنبيهات عندي</button><div id="requests"></div><div id="userLogsBox"></div><button class="btn-ghost" style="color:#fff;background:#475569" onclick="backToHomeFromAdmin()">رجوع للواجهة الرئيسية</button><button class="btn-ghost" style="color:#fff;background:#475569" onclick="adminLogout()">خروج من الأدمن</button></div>
+<div id="inside" class="hidden">
+<div id="homePage"><div class="header"><div id="adminBell" class="hidden" onclick="openAdminPanel()">🔔<span id="reqBadge" class="hidden">0</span></div><div style="text-align:center;color:#fff;padding:14px 0 6px"><h1 style="margin:0;font-size:28px">جمارك مطار القاهرة</h1></div></div><div class="gold"></div><div class="cards"><div class="card" onclick="showBenood()"><div style="font-size:32px">📰</div><div><b>الإقرارات الجمركية</b></div></div><div class="card" onclick="showDrugs()"><div style="font-size:32px">💊</div><div><b>هل الدواء جدول؟</b></div></div><div class="card" onclick="showProcedures()"><div style="font-size:32px">🧍🧳</div><div><b>الإجراءات الجمركية علي الركاب</b></div></div></div><div class="footer-note">Developed by Abdelrahman Hassan</div><div style="text-align:center;margin:12px 18px 0"><button onclick="logoutAll()" style="width:130px;padding:8px;font-size:13px;font-weight:900;background:#dc2626;color:#fff;border:none;border-radius:12px;cursor:pointer;margin:0">🚪 تسجيل خروج</button></div></div>
+<div id="elbenoodPage"><div class="header"><h1>- الإقرارات -</h1><p>اختار الصنف عشان تحسب الضريبة الجمركية</p></div><div class="grid" id="grid"></div><div class="calc" id="calc"><div style="text-align:center"><div id="calcIcon" style="font-size:44px">👕</div><h2 id="calcTitle">بند الملابس</h2><p>حساب الضريبة الجمركية</p></div>
+<div id="normalCalc"><div style="text-align:center;font-weight:800;margin:16px 0 10px">💰 اكتب قيمة البضاعة</div><input id="value" type="number" placeholder="0000" oninput="calculate()" style="text-align:center;font-size:24px;font-weight:900;border:2px solid #0a1e5c"></div>
+<div id="goldCalc" style="display:none">
+<div class="goldRow"><div class="goldCol"><div class="goldLabel">⚖️ عدد الجرامات</div><input id="goldGrams" class="goldInput" type="number" placeholder="" oninput="calculateGold()" style="text-align:center;font-weight:900"></div><div class="goldOp">×</div><div class="goldCol"><div class="goldLabel">💰 سعر جرام اليوم</div><input id="goldPrice" class="goldInput" type="number" placeholder="" oninput="calculateGold()" style="text-align:center;font-weight:900"></div><div class="goldOp">=</div><div class="goldCol"><div class="goldLabel">🧮 إجمالي القيمة</div><input id="goldTotal" class="goldInput" type="number" placeholder="" readonly style="text-align:center;font-weight:900"></div></div>
+<div class="goldRow" id="goldRow2" style="display:none"><div class="goldCol"><div class="goldLabel">⚖️ عدد الجرامات</div><input id="goldGrams2" class="goldInput" type="number" placeholder="" readonly style="text-align:center;font-weight:900"></div><div class="goldOp">×</div><div class="goldCol"><div class="goldLabel">🛠️ المصنعية</div><input id="goldWorkUnit" class="goldInput" type="number" value="100" readonly style="text-align:center;font-weight:900"></div><div class="goldOp">=</div><div class="goldCol"><div class="goldLabel">🧮 إجمالي المصنعية</div><input id="goldWork" class="goldInput" type="number" placeholder="" readonly style="text-align:center;font-weight:900"></div></div>
+</div>
+<table id="result"><thead><tr><th>البيان</th><th>النسبة</th><th>المبلغ</th></tr></thead><tbody id="tbody"></tbody></table><div id="tafqitBox" style="display:none;margin-top:14px;background:#F0FDF4;border:1.5px solid #BBF7D0;border-radius:14px;padding:14px;text-align:center"><small>المبلغ بالحروف</small><b id="tafqitText"></b></div></div><div class="home-btn" onclick="showHome()">🏠 عودة للصفحة الرئيسية</div></div>
+<div id="drugsPage">
+<div class="top"><h1>💊 هل الدواء جدول؟</h1><div class="badge">قرار 44 لسنة 2026</div></div>
+<div class="wrap" style="max-width:640px">
+<div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:5px 10px;text-align:center;margin-top:2px"><div style="font-size:11.5px;font-weight:800;color:#92400E;line-height:1.4">ابحث باللغة الإنجليزية على المادة الفعالة</div></div>
+<div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:5px 10px;text-align:center;margin-top:4px"><div style="font-size:11.5px;font-weight:800;color:#92400E;line-height:1.4">لو هتعمل اسكان لعلبة الدواء يبقى باللغة الإنجليزية</div></div>
+<div class="searchBox"><div class="iconsCol"><div class="ico">🔍</div><div class="camIcon" onclick="toggleCamMenu()">📷</div></div><input id="drugSearch" autocomplete="off"></div>
+<div class="camMenu" id="camMenu"><button style="background:#0b2a4a;color:#fff" onclick="chooseCamera()">📷 التقاط</button><button style="background:#f1f5f9;color:#0b2a4a;border:1px solid #e2e8f0" onclick="document.getElementById('drugGallery').click()">🖼️ المعرض</button></div>
+<input type="file" id="drugGallery" accept="image/*" style="display:none" onchange="scanDrugImage(this)">
+<div id="scanStatus" style="text-align:center;font-weight:900;color:#0b2a4a;margin-top:8px"></div>
+<div id="ocrDebug" style="display:none;text-align:center;font-size:12px;color:#64748b;background:#F1F5F9;padding:8px;border-radius:10px;margin-top:6px;word-break:break-word"></div>
+<div class="card" id="drugResult"><div class="v" id="dVerdict"></div><h2 id="dName"></h2><div id="dActive" style="color:#666;font-weight:800;margin-top:6px"></div><div style="margin-top:12px"><div class="r"><span>التصنيف</span><b id="dSchedule"></b></div><div class="r" id="otherMatchesRow" style="display:none"><span>مواد أخرى ظهرت في النص</span><b id="dOtherMatches"></b></div></div><div id="derivBox" style="display:none;margin-top:12px;background:#FEF3C7;border:2px solid #F59E0B;border-radius:14px;padding:12px;font-weight:900;color:#92400E"></div></div>
+<div class="home" onclick="showHome()">🏠 عودة للرئيسية</div>
+<div class="footer-note">Developed by Abdelrahman Hassan</div>
+</div>
+</div>
+<div id="proceduresPage"><div class="header"><h1>🧍🧳 الإجراءات الجمركية علي الركاب</h1><p>اضغط على أي إجراء عشان تشوف التفاصيل</p></div><div class="wrap2">
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🛬</div><b>إجراءات الوصول</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">1 - إجراءات العبور بصالات التفتيش في حالة الوصول:</b></p>
+<p>على الراكب القادم من الخارج أن يختار الخط الذي يعلن حالته إما الخط الأخضر أو الخط الأحمر.</p>
+<p><b>• الخط الأخضر:</b> يقوم الراكب القادم من الخارج مصري أو أجنبي بالدخول إلى الخط الأخضر إذا كان لا يحمل أشياء تستحق عنها رسوم جمركية، أي أنه لا يحمل إلا أمتعته وملابسه الشخصية المستعملة أو هدايا جزئية أو متنوعة في حدود الإعفاء المقرر قانوناً.</p>
+<p>• وعلى رجال الجمارك التفتيش بالجشني في أضيق الحدود أو تمرير بعض الحقائب على أجهزة الفحص بالأشعة (X-Ray)؛ حسب حالات الشك.</p>
+<p><b>• الخط الأحمر:</b> يقوم الراكب بالدخول إلى الخط الأحمر في حالة حملة أية أشياء تستحق رسوم جمركية، مثل الأجهزة والملابس ما زاد منها عن الاستعمال الشخصي والإعفاء المقرر قانوناً وعليه أن يقر عما يحمله لمأمور الجمارك المختص (من خلال إقرار جمركي).</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">والأعفاءات والمسموحات الجمركية المقررة للراكب هي:</b></p>
+<p style="text-align:center"><b>(أ) بالنسبة للسائحين والعابرين:-</b></p>
+<p><b>1 -</b> الملابس الشخصية المستعملة والأمتعة الشخصية؛ سواء كانت جديدة أو مستعملة مثل الأحذية الجلدية أو المنسوجة، والحقائب الجلدية، والنظارات والساعات.. إلخ</p>
+<p><b>2 -</b> جميع ما يحمله من تليفونات شخصية مستعملة تتناسب مع مكانته الاجتماعية، وكمبيوتر شخصي (Personal Computer) أو لاب توب، وكاميرا وتابلت (Tablet) أو آيباد (i-Pad)، وكذلك الحلي والمجوهرات الشخصية التي تكون مع السيدات، بشرط ألا يكون لها صفة الاتجار، ويكون مناسباً للمكانة الاجتماعية للسيدة، ومقبولاً من حيث المنطق للاستخدام الشخصي.</p>
+<p><b>3 -</b> الأدوية متى كانت للاستعمال الشخصي.</p>
+<p><b>4 -</b> الأشياء الجديدة المعدة للاستعمال الشخصي كالهدايا في حدود <b>خمسة عشر ألف جنيه</b>، وبشرط ألا يكون لها صفة الاتجار، وتحصل الضرائب الجمركية وغيرها من الضرائب والرسوم على ما يزيد عن حد الإعفاء.</p>
+<p><b>5 -</b> عدد (1) خرطوشة سجاير (200 سيجارة) أو 25 سيجاراً أو 200 جرام دخان ولتر مشروبات روحية.</p>
+<p><b>6 -</b> ما يتم شراؤه للاستعمال الشخصي من الأسواق الحرة المقامة داخل الدوائر الجمركية بمصر، وذلك خلال 48 ساعة من وصول الراكب، بما لا يجاوز مبلغ 200 دولار أمريكي، على ألا يجاوز ما يسمح له بشرائه من أصناف المشروبات الروحية عدد (3) لتر على الأكثر بشرط أن يسدد عن اللتر الأول والثاني نسبة (1%) من الضريبة الجمركية المستحقة وأن يسدد نسبة (25%) من الضريبة المستحقة عن اللتر الثالث وبحد أدنى (13$) دولاراً أو ما يعادل ما يعادل عن كل لتر، و(2) خرطوشة سجائر، باستبدال (1) لتر فقط من المشروبات الروحية بعدد واحد كرتونة من البيرة.</p>
+<p>ويمنع الإعفاء المشار إليه بهذه المادة حال تكرار القدوم بما لا يجاوز (4) مرات في العام الواحد، وبشرط تواجد صاحب جواز السفر شخصياً في جميع الأحوال، وتحصل الضرائب الجمركية وغيرها من الضرائب الأخرى على ما يزيد على مبلغ الإعفاء سالف الذكر.</p>
+<p>وما سبق يعني أن كمية الخمور والسجائر المسموحة لكل سائح أو عابر قادم إلى مصر بما لا يجاوز (4) مرات في العام الواحد هي: عدد (1) خرطوشة سجائر أو 25 سيجار أو 200 جرام دخان، من خارج مصر، وذلك <b>بالإضافة إلى</b> عدد (2) خرطوشة سجائر من الأسواق الحرة بمصر بشرط ألا تتجاوز إجمالي المشتريات من السوق الحرة 200 دولار أمريكي <b>+</b> وذلك <b>بالإضافة إلى</b> عدد (3) لتر من الأسواق الحرة بمصر بشرط ألا تتجاوز إجمالي المشتريات من السوق الحرة 200 دولار، وبشرط سداد نسبة (1%) من الضرائب الجمركية المستحقة على الخمور للتر الأول والثاني، (25%) للتر الثالث وبحد أدنى (13$) أو ما يعادل ذلك بالجنيه المصري عن كل لتر أثناء الشراء من السوق الحرة بمصر.</p>
+<p style="text-align:center"><b>(ب) بالنسبة للمقيمين</b></p>
+<p>يجب أن يثبت المغادر الأصناف ذات القيمة في حالة رغبته في اعادتها إلى البلاد على النموذج المعد لذلك، وأن لا تتجاوز الأمتعة الشخصية للمغادر عند عودته ما يلي:</p>
+<p><b>1 -</b> الأشياء الشخصية والمثبتة من قبل عند المغادرة بالنموذج السابق الإشارة إليه</p>
+<p><b>2 -</b> الأشياء الجديدة المعدة للاستعمال الشخصي كالهدايا في حدود <b>خمسة عشر ألف جنيه</b>، وبشرط ألا يكون لها صفة الاتجار، وتحصل الضرائب الجمركية وغيرها من الضرائب والرسوم على ما يزيد عن حد الإعفاء.</p>
+<p><b>3 -</b> عدد (1) خرطوشة سجاير (200 سيجارة) أو 25 سيجاراً أو 200 جرام دخان ولتر مشروبات روحية.</p>
+<p><b>4 -</b> ما يتم شراؤه للاستعمال الشخصي من الأسواق الحرة المقامة داخل الدوائر الجمركية بمصر، وذلك خلال 48 ساعة من وصول الراكب، بما لا يجاوز مبلغ 300 دولار أمريكي (بشرط أن لا يتجاوز مشترياته من المشروبات الروحية عدد (1) لتر و(2) خرطوشة سجائر والدخان والكولونيا، ويسمح له باستبدال لتر المشروبات الروحية بعدد واحد كرتونة من البيرة، وبشرط عدم تمتعه بالإعفاء المنصوص عليه في البند السابق رقم (3) من هذه المادة، وتحصل الضرائب الجمركية وغيرها من الضرائب الأخرى على ما يزيد على مبلغ الإعفاء سالف الذكر.</p>
+<p>ويمنح الإعفاء المشار إليه بهذه المادة للعائد بما لا يجاوز مرتين في العام الواحد، وبشرط تواجد صاحب جواز السفر شخصياً في جميع الأحوال، وتحصل الضرائب الجمركية وغيرها من الضرائب الأخرى على ما يزيد على مبلغ الإعفاء سالف الذكر.</p>
+<p>وما سبق يعني أن كمية الخمور والسجائر المسموحة لكل راكب مقيم بما لا يجاوز (مرتين) في العام هي: عدد (1) خرطوشة سجائر أو 25 سيجار أو 200 جرام دخان، من خارج مصر، <b>أو</b> عدد (2) خرطوشة سجائر من الأسواق الحرة بمصر بشرط ألا تتجاوز إجمالي المشتريات من السوق الحرة 300 دولار أمريكي <b>+</b> عدد واحد لتر مشروبات روحية (خمور) من خارج مصر <b>أو</b> (1) لتر من السوق الحرة بمصر بشرط ألا تتجاوز إجمالي المشتريات من السوق الحرة 300 دولار.</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">2 - التصرفات المترتبة على نتائج التفتيش بصالة الوصول:</b></p>
+<p><b>أ- أن تكون أمتعة الراكب في حدود الإعفاء المسموح به للراكب:</b></p>
+<p>إذا كان الراكب يحمل أمتعة وهدايا في حدود الإعفاءات المسموح به للراكب سواء كان مقيم أو سائح أو عابر في هذه الحالة يسمح له بالمرور وقد يكون ذلك بناء على الإقرار الشفوي للراكب أو من خلال الفحص الآلي للحقائب أو التفتيش اليدوي.</p>
+<p><b>ب- أن يكون الراكب يحمل أمتعة زيادة عن حد الإعفاء المسموح به:</b></p>
+<p>إذا كان الراكب يحمل أمتعة زيادة عن الحد المسموح به بشرط أن تكون أشياء للاستعمال الشخصي وليست لها صفة الاتجار في هذه الحالة:</p>
+<p><b>1 -</b> تملأ بيانات الراكب في الإقرار الجمركي المعد لذلك بواسطة الراكب أو بمساعدة رجال الجمارك ويوقع عليه الراكب</p>
+<p><b>2 -</b> يوضح مأمور الجمارك في صدر الإقرار بأن الراكب منح الإعفاء المقرر له قانوناً بجانب أمتعته الشخصية.</p>
+<p><b>3 -</b> يتم حصر وتوصيف الأشياء والسلع الزائدة عن المسموح والإعفاء الممنوح للراكب بمعرفة مأمور جمرك الحركة أو التعريفة.</p>
+<p><b>4 -</b> يتم تقدير قيمتها بمعرفة موظفي "التثمين" التابعين للجمارك وفي الغالب يتم الاسترشاد من واقع قائمة أسعار السلع المحددة لقيمة السلع والأشياء الشائعة الورود مع الركاب والتي تصدر سنوياً من مصلحة الجمارك، والموضح بها القيمة التقديرية للأشياء الشائعة الورود، ويتم وضع البند الجمركي لها والفئات الضريبية الواجبة التحصيل عليها.</p>
+<p><b>5 -</b> يتم حسبة الضرائب المقررة التحصيل قانوناً والمستحقة السداد عن السلع الزائدة على المسموح؛ بخزينة الجمارك عن طريق بطاقة الدفع الإلكترونية أو السداد النقدي، ويعطى الراكب ما يفيد عن سداد الضرائب والرسوم المستحقة وهي عبارة عن قسيمة الدفع مبيناً عليها المبلغ المدفوع (نموذج 37 ك.م)</p>
+<p><b>6 -</b> يطابق/يراجع مأمور الجمارك قسيمة الدفع الخاصة بالراكب والأشياء المدفوع عنها الضريبة الجمركية، ويسلم الراكب جواز سفره</p>
+<p><b>7 -</b> يسمح بالإفراج عن السلع الواردة مع الراكب والزائدة عن الحد المسموح للراكب بعد استيفاء الخطوات السابقة وفي حالة تكدس صالة الوصول يتم تعيين معاون صرف على باب الخروج للمراجعة.</p>
+<p><b>ج- أن يقر الراكب عند دخوله وإنهاء الإجراءات بأنه يحمل أشياء تزيد عن حد الإعفاء المسموح به ولكن يريد إيداعها وديعة لحين سفره لأنه يريد استخدامها في بلد آخر.</b></p>
+<p>وفي هذه الحالة:</p>
+<p><b>1 -</b> يتم تفتيش الأمتعة ومعرفة ما بها من محتويات.</p>
+<p><b>2 -</b> يتم تدوين بيانات الأمتعة المراد تخزينها وديعة على الإقرار الجمركي وصفة التخزين (وديعة).</p>
+<p><b>3 -</b> يتم التدوين على "إقرار الوصول" بما يفيد رغبة الراكب بالحجز وديعة لحين السفر.</p>
+<p><b>4 -</b> يتم إغلاق الأمتعة بواسطة الراكب أمام رجال الجمارك.</p>
+<p><b>5 -</b> يتم تحريز هذه الأمتعة للمحافظة عليها.</p>
+<p><b>6 -</b> يعطى الراكب إيصالاً (نموذج 55 ك.م) بما يفيد حجز أمتعته وديعة لدى الجمارك لحين سفره موقع عليه من رجال الجمارك المختصين.</p>
+<p><b>7 -</b> تخزين الأمتعة بواسطة إدارة الوديعة بمخازن جمارك الوديعة لحين سفر الراكب واستلامها.</p>
+<p><b>د- أن يقر الراكب بأنه يحمل أشياء يستحق عليها ضرائب جمركية وهي للاستعمال الشخصي ولكنه سيقوم باستعمالها مدة إقامته ثم إعادتها إلى الخارج مرة أخرى.</b></p>
+<p>وفي هذه الحالة:</p>
+<p><b>1 -</b> يتأكد رجال الجمارك من هذه الأشياء بأنها للاستعمال الشخصي وأنها سلعة غير ممنوعة أو محظورة.</p>
+<p><b>2 -</b> أن تكون من الأشياء التي يمكن توصيفها توصيف دقيق.</p>
+<p><b>3 -</b> يقر الراكب بذلك في الإقرار الجمركي وفي الطلب المقدم لمدير الجمارك (سداد الضرائب بصفة أمانة).</p>
+<p><b>4 -</b> يتم تحرير الإقرار الجمركي بواسطة رجل الجمارك مبيناً السلعة والضرائب والرسوم المستحقة عليه</p>
+<p><b>5 -</b> يتم وضع القيمة والضرائب الجمركية والضرائب الأخرى المستحقة على الإقرار الجمركي.</p>
+<p><b>6 -</b> تحرر عن هذه الأشياء (استمارة 93 ك.م) موضحاً بها بيانات الراكب كامله والسلع الواردة مع الراكب توضيحاً دقيقاً مع بيان القيمة والضرائب المقررة قانوناً في حالة الإفراج.</p>
+<p><b>7 -</b> يتم تسليم الراكب هذه الاستمارة مع قسيمة الدفع بعد سداد الضرائب بصفة أمانة.</p>
+<p><b>8 -</b> يستطيع الراكب استرداد الضرائب التي سبق أن قام بسدادها - عند الوصول - وقت المغادرة وبعد إنهاء إجراءات المغادرة وبعد المعاينة الفعلية من قبل موظف الجمارك المختص بصالة السفر.</p>
+<p><b>هـ- أن يحمل الراكب أشياء يستحق عليها ضرائب جمركية ولكن قام بإخفائها عن أعين رجال الجمارك للتهرب من سداد الضرائب الجمركية عليها أو من إستيفاء الجهات العرض.</b></p>
+<p>وفي هذه الحالة: يتم تحرير محضر جمركي للراكب، ويعرض عليه التصالح أو التحقيق معه بمعرفة النيابة المختصة، ومن ثم تحريك الدعوى الجنائية ضده، بعد موافقة معالي وزير المالية.</p>
+<p><b>و- إذا كان يحمل أشياء ممنوعة وضارة بأمن وسلامة البلاد أيا كان النوع من الضرر أو أشياء ممنوعة، سواء ممنوعة، سواء حيازتها أو الاتجار بها وفقا للقوانين المعمول بها في البلاد. وفي هذه الحالة:</b></p>
+<p>يقوم رجال الجمارك بتحرير محضر ضبط جمركي للراكب وتسليمه للسلطات المختصة لإتخاذ إجراءاتها</p>
+<p><b>ز- إذا كان الراكب يحمل معه أشياء لها صفة الاستخدام الخاص أو صفة الاتجار أو مستلزمات إنتاج أو أشياء تتطلب العرض على هيئات أو جهات أخرى غير الجمارك، أو أشياء محظور إستيرادها أو أن الراكب يحمل أشياء وله حق التمتع بإعفاءات معينه، أو أن الراكب يحمل أسلحة أو ذخائر ويريد الإفراج عنها.</b></p>
+<p>وفي جميع هذه الحالات:</p>
+<p>يقوم رجال الجمارك بحجز هذه الأشياء بإدارة الوديعة بالجمارك لحين إستيفاء القيود والإجراءات الجمركية</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🛫</div><b>إجراءات السفر</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">ثانياً: إجراءات العبور بصالات التفتيش في حالة السفر:</b></p>
+<p style="text-align:center;font-weight:900;color:#0A1E5C">التقدم إلى مكتب الجمرك في الحالات الآتية:</p>
+<p><b>•</b> إذا كان الراكب يصطحب معه آية أجهزة، فإنه عليه أن يوضح ذلك لمأمور الجمرك المختص لاتخاذ اللازم.</p>
+<p><b>•</b> في حالة مستلزمات الرحلة، فعلى الراكب إثباتها على جواز السفر للمراجعة عند العودة وعدم مطالبته بأية رسوم.</p>
+<p><b>•</b> في حالة الرغبة في الإصلاح والإعادة، يقوم الراكب بتحرير نموذج إصلاح وإعادة (استمارة 126 ك.م) للمراجعة عند العودة، وتحصيل الرسم عن الأجزاء التي تم إصلاحها.</p>
+<p><b>•</b> يسمح للمصريين والأجانب المقيمين بالخارج باصطحاب الأشياء السابق ورودها معهم والمثبتة في جواز السفر أو المشار إليها في جواز السفر بوجود قائمة تفصيلية بالأصناف صحبة الراكب.</p>
+<p><b>•</b> يسمح للمغادرين المصريين والأجانب المقيمين باصطحاب الأصناف ذات القيمة على أن تثبت على جواز السفر أو تحرر عنها نموذج 126 ك.م. في حالة الرغبة في اعادتها مرة اخرى للبلاد</p>
+<p><b>•</b> إسترداد أمانات محصلة عن أصناف - سبق أن دفع عليها ضرائب ورسوم عند القدوم بصفة أمانة بأستمارة 93 ك.م - في حالة إعادة هذه الأصناف.</p>
+<p><b>•</b> بالنسبة للأجانب يتم إلغاء ما تم إثباته من مستلزمات الرحلة على جواز سفره عند المغادرة وبعد المطابقة وذلك بمعرفة مأمور جمرك الصادر.</p>
+<p><b>•</b> في حالة اصطحابه لحيوانات أليفة، مثل الكلاب والقطط فإن عليه الحصول على شهادة تطعيم صحية سارية المفعول (لم يمر عليها شهر) من الحجر البيطري (السفر - العودة)، والسجل الصحي للحيوان الأليف للفحص.</p>
+<p><b>•</b> الإقرار عن عملة أجنبية تجاوزت الخمسة آلاف دولار وبحد أقصى عشرة آلاف دولار أمريكي أو ما يعادلها بأي عملة أجنبية أخرى، ولا يسمح للراكب المسافر باصطحاب أكثر من عشرة الآف دولار أمريكي</p>
+<p>أو ما يعادل ذلك من أي عملة أجنبية أخرى ويستثنى من ذلك المسافر (المواطن المقيم والسائح) الذي يحمل مبالغ من أو أقل أو يساوى المبلغ السابق الإفصاح عنه عند القدوم ويشترط اصطحابه لذات إقرار الإفصاح السابق أخذه عند قدومه والمختوم بخاتم الدخول، وبعد المطابقة ومراجعة النقود يتم ختم ذات الإقرار بختم السفر من الجوازات، ويسحب منه بمعرفة الجمارك.</p>
+<p><b>•</b> ولا يجوز في جميع الأحوال حمل عملة مصرية تزيد عن خمسة الآف جنيهاً مصرياً.</p>
+<p><b>•</b> إستلام محجوزات بالوديعة تم حجزها عند القدوم.</p>
+<p><b>•</b> في حالة الرغبة في إسترداد ضرائب القيمة المضافة عن مشتريات من السوق المحلي بغرض إصطحابها إلى الخارج، حيث أنه طبقا للقانون يحق لأي شخص أجنبي من المغادرين للبلاد استرداد الضريبة السابق سدادها علي مشترياته من السلع الخاضعة للضريبة وذلك بالشروط التالية :-</p>
+<p>- ألا تقل قيمة السلع المشتراة الخاضعة للضريبة عن مبلغ 1500 جنيه للفاتورة الواحدة.</p>
+<p>- أن تكون السلع المشتراة غير مستعمله عند المغادرة.</p>
+<p>- أن تكون السلع المشتراة من معارض بيع مسجلة لدي ضرائب القيمة المضافة ولديها نماذج رد ضريبة القيمة المضافة (124 ض.ق.م).</p>
+<p>- أن يتم خروج السلع المشتراة إلى خارج البلاد خلال 3 شهور من تاريخ الشراء.</p>
+<p>- عند المغادرة لابد من تقديم المستندات الدالة علي أحقية صاحب الشأن في الاستفادة بنظام رد ضريبة القيمة المضافة وتتمثل في (جواز السفر للمغادر + نموذج رد الضريبة للمغادرين (124 ض. ق.م) - وأن يكون مستوفيا من البائع موضحا به الاسم ورقم الفاتورة ورقم الجواز وتكون قيمة الضريبة ظاهرة وبشكل منفصل + الفواتير الأصلية المختومة من معارض البيع متضمنة تفاصيل السلع المشتراة وقيمة السلع والضريبة المسددة عنها، واسم المسافر من واقع جواز السفر)</p>
+<p>ويقوم مأمور الجمارك بعد المطابقة بالتأشير بـ ( لا مانع من الرد)، ويقوم المسافر بتقديم المستندات مستوفاة التأشيرة سالفة الذكر لخزينة الجمرك لإستلام مبلغ الضريبة مخصوم منه (5%) مصاريف إدارية، وفي حال تعذر إستلام مبلغ الضريبة يمكن للزائر الأجنبي المغادر تسليم المستندات للموظف المختص بخزينة الجمرك، والذي يتولى ارسالها إلى ادارة رد الضريبة بمصلحة الضرائب لأعمال شئونها وارسال شيك بمبلغ الضريبة بالجنيه المصري على عنوان الزائر الأجنبي الموضح بنموذج الرد بعد خصم المصاريف الإدارية المقررة، وذلك خلال ثلاثة شهور من تاريخ المغادرة.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">👥</div><b>المجموعات السياحية</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">ثالثاً: الإجراءات الجمركية على أمتعة المجموعات السياحية:</b></p>
+<p>بعد استيفاء إجراءات الجوازات يتقدم مندوب السياحة أو عضو من المجموعة السياحية بجوازات السفر لرئيس الوردية ويقوم مأمورى الجمارك بالمعاينة الظاهرة للحقائب وفي حالة الاشتباه في أحد الحقائب تعرض على جهاز X-Ray ، ويقوم بإثبات الأجهزة ذات القيمة والأشياء القيمة ومستلزمات الرحلة الخاصة بالفوج السياحي في النموذج المعد لذلك أو محضر معاينة، وإثبات رقمه على جواز مندوب الفوج السياحي ويحتفظ بصورة بجمرك الركاب.</p>
+</div></div><div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">📦</div><b>الحجز في الوديعة</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">يتم إيداع الطرود الواردة مع الراكب بإدارة الوديعة في الحالات التالية:</b></p>
+<p><b>1 -</b> الأشياء الواردة مع المصريين إذا لم يتيسر لهم سداد الضرائب المستحقة عليها عند الوصول.</p>
+<p><b>2 -</b> البضائع التي لها الصفة التجارية تحجز للعرض على قطاع التجارة.</p>
+<p><b>3 -</b> البضائع التي لم تستوف مستندات الاستيراد الخاص بها والتي يتعين عرضها على جهات رقابية أو اعتراض أصحابها على القيمة التي قدرها الجمرك.</p>
+<p><b>4 -</b> المتروكات لحين تقدم أصحابها لاستلامها والمتنازل عنها.</p>
+<p><b>5 -</b> ودائع الأجانب في حالة الترانزيت لحين السفر وبناء على طلبهم.</p>
+<p><b>6 -</b> الأسلحة والذخائر الواردة مع المجموعات السياحية لحين استيفاء مستندات تراخيص أسلحة الصيد أو أسلحة الركاب الأجانب التي يتم حجزها لحين سفرهم.</p>
+<p><b>7 -</b> الإحراز وهي الطرود المحرزة على ذمة المحاضر الجمركية التي تحرر للراكب في حالات التهريب الجمركي ولحين صدور قرار بصددها.</p>
+<p><b>8 -</b> الطرود المشتراة من الأسواق الحرة بمعرفة الركاب والغير خالصة الضرائب الجمركية لحين سفر الركاب والتي يتم تسليمها لهم على الطائرة.</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">خامساً: إجراءات التخزين والحجز بمخزن الوديعة:</b></p>
+<p><b>1 -</b> بعد الانتهاء من الإجراءات الجمركية مع الراكب يتم عمل إقرار وصول للراكب (نموذج 45 جمارك) بالأصناف المراد إيداعها بمخزن الوديعة لحين السداد أو السفر وكذلك الأصناف المراد حجزها لاستيفاء القيود الاستيرادية والعرض على جهات العرض.</p>
+<p><b>2 -</b> يتم التأشير على الإقرار من قبل رئيس الوردية بأسباب الحجز والتحريز بالطريقة المناسبة.</p>
+<p><b>3 -</b> يتم استخراج إيصال محجوزات/وديعة للراكب (نموذج 55 ك.م) موضحاً به سبب الحجز.</p>
+<p style="background:#FEF3C7;padding:8px;border-radius:8px;text-align:center"><b>ملحوظة هامة:</b> يتم عمل إيصال واحد للراكب عند الوصول إذا كان هناك محجوزات + أصناف أخرى تحجز لحين سداد الرسوم (إقرار وصول واحد) مع بيان سبب الحجز قرين كل صنف بمعنى استخراج إيصال محجوزات واحد فقط للراكب.</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">سادساً: الإفراج عن الطرود من مخزن الوديعة:</b></p>
+<p><b>1 -</b> يتقدم صاحب الشأن بطلب باسم مدير الإدارة مرفقاً به إيصال الوديعة ذو الرقم المسلسل.</p>
+<p><b>2 -</b> التأشير على الطلب من قبل مدير إدارة الوديعة أو رئيس قسم الوديعة بالآتي:</p>
+<p>- مأمور الوديعة للمراجعة وسداد القيودات والقيد بدفتر حوادث الوديعة.</p>
+<p>- الإجراءات لحسبة العوائد والرسوم المستحقة، الحسابات للتحصيل.</p>
+<p>- يحدب مندوب جمرك للتوصيل إلى الطائرة (في حالة إعادة التصدير).</p>
+<p><b>3 -</b> الطرود ذات الصفة الشخصية المحجوزة لحين إعادة التصدير ترسل صحبة مندوب إلى الطائرة بعد سداد عوائد الخزن (الأرضية) وهي عبارة عن مبالغ محددة بالملحق رقم (3) من اللائحة الجمركية الصادرة بقرار وزير المالية رقم 430 لسنة 2021 بمبلغ (50) جنيه لكل طن أو كسوره عن كل يوم من أيام الأسبوع الأول و(100) جنيه لكل طن أو كسوره عن كل يوم من أيام الأسبوع الثاني والأسابيع التالية، على أن يتم تخفيض رسوم التخزين المستحقة بنسبة 50% طبقاً لقرار معالي وزير المالية رقم 290 لسنة 2022، ولا يجوز في جميع الأحوال أن يجاوز رسوم تخزين البضائع <b>نصف القيمة المقبولة جمركياً للبضاعة.</b></p>
+<p><b>4 -</b> في حالة حجز بضائع أو سلع مسموح باستيرادها ولها صفة الاتجار (مثل ملابس وتليفونات ومشغولات حلى وبرفانات واكسسوارات .. إلخ بكميات تجارية) صحبة الراكب العادي يسمح بإعادة تصديرها بدون مطالبات مالية أو الرجوع إلى قطاع التجارة الخارجية عند إعادة تصديرها</p>
+<p>- أما السلع الموقوف استيرادها (مثل: الأجهزة الطبية المستعملة وحلقات (أساور) الطاقة أو دلايات .. إلخ) فإنه يتعين عند إعادة التصدير سداد تعويض 25% من القيمة حسب تثمين مصلحة الجمارك، ويحصل لحساب وزارة التجارة</p>
+<p>- أما البضائع محل محاضر التهريب يتم احالتها لقطاع التجارة الخارجية لاتخاذ الإجراءات القانونية في ضوء ما ورد بأحكام المادة (15) من القانون رقم 118 لسنة 1975 وتعديلاته بشأن الاستيراد والتصدير</p>
+<p style="background:#FEF08A;padding:8px;border-radius:8px;text-align:center">السند في ذلك المادة رقم (1) من قانون الاستيراد والتصدير رقم 118 لسنة 1975، وتعريف الاستيراد للاستعمال الشخصي في اللائحة رقم 770 لسنة 2005 بشأن الاستيراد والتصدير سالف الذكر، مادة (15): من ذات القانون، منشورات استيراد جمارك: (رقم 2 لسنة 2006، رقم 36 لسنة 2010، رقم 23 لسنة 2013، رقم 32 لسنة 2015)</p>
+</div></div><div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🎒</div><b>المتروكات</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">سابعاً: الإجراءات المتبعة في حالة العثور على متروكات:</b></p>
+<p>هي الطرود التي يتم العثور عليها بصالة الوصول أو السفر بعد إنهاء الإجراءات الجمركية على ركاب الطائرة ولم يستدل على أصحابها، ويتم تخزينها بموجب مذكرة يؤشر عليها رئيس الوردية المختص، وتقوم اللجنة الجمركية المشكلة لكشفها لكشفها نتيجة الكشف على مذكرة العثور أو استمارة جرد إذا كانت ثمينة وإيداعها مخازن الوديعة، وإذا عثر داخل الطرد أو الحقيبة على بيانات يمكن الاتصال أو الاستدلال على صاحبها؛</p>
+<p>يتم إخطاره للحضور واستلام أمتعته، وإذا حضر صاحبها للسؤال عنها وأدلى بمعلومات تفصيلية عن محتوياتها واطمأن الجمرك تسلم لصاحبها على أن تتم عليها الإجراءات الجمركية بالخط الأحمر، وإذا لم يتقدم أحدا لاستلام المتروكات تكشف باستمارة جرد لأغراض المهمل بعد مضي شهر من تخزينها بمخازن الوديعة، وترسل إلى مخزن المهمل والبيوع بعد تحديد قيمتها واستيفاء جهات العرض أن وجدت لبيعها وفقا لأحكام القانون.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">📋</div><b>الاستمارات الجمركية</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">ثامناً: الاستمارات الجمركية المستخدمة بجمرك الركاب:</b></p>
+<p>تستخدم الجمارك المصرية نماذج من المستندات الرسمية ذات القيمة لإثبات ما يحمله المسافرون من أصناف مرتفعة القيمة وباهظة الرسوم الجمركية بحيث يمكن الاستغناء عن القيد بجوازات السفر باعتبارها مستندات غير جمركية وتخص وزارة الداخلية وقد تتعرض للفقد أو الضياع والتغيير وفي مثل هذه الحالات تختفي الرقابة الجمركية على ما تم قيده بجواز السفر في حالتي الوصول أو المغادرة ، فاستخدام النماذج الجمركية يمكن المحافظة عليها والرجوع إليها عند الضرورة ومراجعتها من حين لآخر لمعرفة وتحديد المشغولات أو الأصناف المتخلفة بالبلاد أو التي لم يعد دخولها إلى البلاد وفي مثل هذه الحالات يمكن للجمارك أخطار البنوك لتحصيل الضمانات المصرفية الخاصة بهذه الأشياء ومن أهم وأشهر هذه الاستمارات هي :-</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">أ - الاستمارة نموذج 93 ك.م :-</b></p>
+<p>تحرر هذه الاستمارة عن الأصناف المفرج عنها مؤقتاً مقابل إيداع تأمين نقدي أو خطاب ضمان مصرفي بقيمة الضرائب والرسوم المستحقة، وتحدد مدة صلاحية الاستمارة نموذج 93 ك.م بالمدة المرخص لصاحب الشأن بالبقاء خلالها بالبلاد وتسترجع هذه الاستمارة بعد إثبات حالة الأصناف المدونة بها وكونها جديدة أو مستعملة وتقدير قيمتها حسب الحالة عند الوصول.</p>
+<p>ويراعي قبل السماح بإعادة تصدير مشمول الاستمارة مراجعة بيانات المشمول ومطابقتها على البيانات المدونة بالاستمارة للتحقق من عينة المشمول، ثم يسمح بإعادة التصدير ويرد التأمين النقدي - من السلعة المستديمة - أو خطاب الضمان المصرفي حسب الحالة وتسري عليها ما يسري على الأصناف المفرج عنها من حيث تسديد القيود وحفظ المستندات.</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">ب - الاستمارة نموذج 126 ك.م :-</b></p>
+<p>وهذه الاستمارة توضح بيانات السلع والأصناف المصدرة بصفة مؤقتة لغرض الإصلاح والإعادة، أو تكملة الصنع، أو لإثبات الأشياء ذات القيمة صحبة الركاب الراغبين بالعودة بها للبلاد بعد ذلك؛ بهدف التحقق من عينية الصنف عند إعادة الاستيراد أو العودة، حيث تقضي النظم واللوائح الجمركية بأن الأشياء التي ترسل إلى الخارج للتصليح ثم يعاد إستيرادها يتم تحصيل ضريبة الوارد عليها بنسبة ضريبة مخفضة (10%) من تكاليف التصليح</p>
+<p>بشرط أن تكون قد صدرت بترخيص من الجمارك وان يحصل صاحبها على الاستمارة 126 ك.م لإثبات أن السلع المصدرة هي نفسها السلع المعادة فإذا لم يحصل على هذه الاستمارة تحصل ضريبة الوارد على السلعة بالكامل وبدون أي تخفيض .</p>
+<p>ويجب أن يوضح جمرك المغادرة في الاستمارة نموذج 126 ك.م كافة بيانات البضائع المصدرة والتي تمكن من التحقق من العينية عند الردود، وتاريخ صلاحية الاستمارة ويوضح عليها كذلك نوع الأختام المضرورة على البضائع المصدرة، ورقم إستمارة الجرد في حالة إستخراج إستمارة جرد.</p>
+<p>هذا ولا يعني استخراج الاستمارة 126 ك.م بالنسبة للعينات عند التصدير أن يعاد إستيرادها جزئياً أو كلياً كما لا يتطلب استخراجها تقديم ضمانات أو تعهدات مالية وإنما يتم استخراجها لتسهيل المطابقة في حالة عدم وضوح عينيتها كصناعة مصرية</p>
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">سحب الاستمارة نموذج 126 ك.م :-</b></p>
+<p>يلتزم جمرك الوصول بسحب الاستمارة التي تمت بموجبها الإجراءات على الرسالة الواردة أو على المصوغات أو الأمتعة الواردة صحبة الركاب القادمين وعدم تركها في يد صاحب الشأن بعد انتهاء الغرض منها والتأشير عليها حتى لا تستعمل مرة أخرى بعد ذلك، ويرسل جمرك الوصول الاستمارة الملغاة فوراً إلى جمرك الصادر أو المغادرة بعد التأشير عليها باللازم ليقوم جمرك السفر أو الصادر بتسديد قيوداته بمجرد وصول الاستمارة إليه.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">💊</div><b>الأدوية المسموح بها عند الوصول والسفر</b><span>▼</span></div><div class="procBody">
+<p>يحق للراكب (القادم) أو المسافر (المغادر) أن يصطحب معه الأدوية التي يستخدمها لشخصه وبدون حد أقصى للكمية ولكن يجب أن يثبت أن الكمية تخصه وتتناسب مع مدة بقائه في الوطن، أو تناسب احتياجاته في الخارج ويكون هذا الإثبات عن طريق أصحابه وصفة طبية (روشتة) بأسماء الأدوية + (تقرير طبي معتمد من دكتور مسجل ومعلوم) أو مستشفى، أو وكيل وزارة الصحة قبل سفره في حالة أن الأدوية تحتوى على مادة مخدرة.</p>
+<p>حيث ورد فى منشور تعليمات قطاع النظم والإجراءات الجمركية رقمي 44 و 61 لسنة 2009 منشور رقابي مشترك استيراد رقم (3) وتصدير رقم (5) لسنة 2012: "إن أي (أدوية) بصحبة الراكب تزيد عن الاستخدام الشخصي لابد من وجود موافقة مسبقة من مركز التخطيط والسياسات الدوائية بوزارة الصحة، والإفراج الطبي الجمركي التابع للإدارة المركزية لشئون الصيدلة (وحالياً هيئة الدواء المصرية) قبل استيرادها من الخارج، وجميع الأدوية (التي تزيد عن الاستعمال الشخصي) والتي ترد من الخارج صحبة الركاب - وليس عن طريق الوكيل التجاري المعتمد في مصر - يعتبر في حكم الدواء المغشوش".</p>
+<p>وفي حالة إقرار الراكب بالأدوية (التي تزيد عن الاستعمال الشخصي) لا يتم عمل محضر؛ حيث يجوز للراكب أن يفصح عما يحمله ويطلب حجزه لحين سفره لدولة أخرى - مادامت الأدوية غير محظور الحيازة لها أو الإتجار فيها أو تكون مخدرة - مجرد حيازتها يشكل جريمة - والفاصل فى ذلك هيئة الدواء المصرية، وعليه إذا أبدى الراكب رغبته في إعادة التصدير يحق له، وقد تحرر له مخالفة إجراءات.</p>
+<p>أما في حالة عدم إقرار الراكب أن بصحبته أدوية وكانت الأدوية بغرض الإتجار؛ تنطبق عليه أحكام المواد (77)، (78) من قانون الجمارك رقم 207 لسنة 2020 ويتم عمل محضر ويعرض الراكب على نيابة الشئون المالية والتجارية إذا كانت الأدوية غير مخدرة، أما إذا كانت الأدوية مدرجة بجدول المخدرات؛ فيعرض الراكب على النيابة العامة، لأن الحيازة لها مجرمة.</p>
+<p>وقد جاء بالقانون رقم 127 لسنة 1955 في شأن مزاولة مهنة الصيدلة المعدل بالقانون رقم 167 لسنة 1998 فى نصوص المواد (65-68) بأنه "لا يسمح بدخول الأدوية أو المستحضرات الصيدلية المستوردة للبلاد - حتى ولو كانت عينات طبية مجانية - ولا بالإفراج عنها إلا بموافقة وتصريح مقدماً بذلك من وزارة الصحة، وأن تكون تلك الأدوية والمستحضرات مسجلة بدفاتر وزارة الصحة، ولا يجوز أن تجلب فرطاً أو بدون غلافات محكمة الغلق أو بدون حزم، ولا يجوز بأي حال من الأحوال استيراد أوعية أو غلافات فارغة للأدوية والمستحضرات إلا بعد موافقة وزارة الصحة، ويجب أن توضع الأمصال والطعوم وجميع الأدوية التي تحتاج إلي تبريد بمجرد وصولها في ثلاجات علي حساب مستوردها خشية التلف".</p>
+<p>وقد نص ذات القانون فى المادة (81) منه أنه "مع عدم الإخلال بأي عقوبة أشد ينص عليها قانون آخر؛ يعاقب بغرامة لا تقل عن عشرين ألف جنيه ولا تجاوز خمسين ألف جنيه كل من جلب بقصد الإتجار أياً من الأدوية أو المستحضرات والمستلزمات الطبية التي لم يصدر قرار من وزير الصحة باستعمالها أو بتداولها، وفى حالة العود يضاعف الحدان الأدنى والأقصى للغرامة، ويحكم في جميع الأحوال بمصادرة الأدوية محل المخالفة."</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🪲</div><b>المبيدات الحشرية</b><span>▼</span></div><div class="procBody">
+<p><b>ممنوع جلب أو دخول المبيدات الحشرية من الخارج صحبة الركاب</b> تطبيقاً لقرار وزير الزراعة واستصلاح الأراضي رقم 974 لسنة 2017 في شأن تسجيل وتداول واستخدام مبيدات الآفات الزراعية في مصر.</p>
+<p>حيث أن ذلك مخالف للقوانين واللوائح الاستيرادية المعمول بها في هذا الشأن ومنها قانون الجمارك رقم 207 لسنة 2020، والقوانين المعمول بها في مجال الاستيراد خاصة قانون الاستيراد والتصدير رقم 118 لسنة 1975 ولائحته الاستيرادية رقم 770 لسنة 2005، وكذلك قانون الزراعة رقم 53 لسنة 1966 فيما يخص العرض على الإدارة المركزية لفحص واعتماد التقاوي، لجنة مبيدات الآفات الزراعية، الحجر الزراعي.</p>
+<p>فقد نصت المادة 81 من مواد الفصل الثاني من الباب السادس للقانون السابق على: "لا يجوز صنع المبيدات أو تجهيزها أو بيعها أو عرضها للبيع أو استيرادها أو الاتجار فيها أو الإفراج عنها من الجمارك بغير ترخيص من وزارة الزراعة".</p>
+<p>وكذلك نصت المادة 83 على: "يجوز لمأموري الضبط القضائي التحفظ على المبيدات في حالة الاشتباه في غشها".</p>
+<p>وقد جاءت العقوبات في المادة 96 من ذات القانون: "كل مخالفة لإحدى المواد .. 81 .. يعاقب مرتكبها بالحبس مدة لا تقل عن شهر ولا يزيد على سنة وبغرامة لا تقل عن ثلاثين جنيهاً ولا تزيد على مائة جنيه أو بإحدى هاتين العقوبتين وذلك فضلاً عن الحكم بمصادرة الأدوات أو المواد أو المخصبات أو المبيدات أو الرسائل موضوع المخالفة على حسب الأحوال".</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🦅</div><b>الصقور</b><span>▼</span></div><div class="procBody">
+<p>من أشهر الصقور المتداولة على مستوى العالم:</p>
+<p>صقر "الشاهين"؛ وقد تم إدراجه في الملحق الأول لاتفاقية سايتس سنة 1977م، صقر "الجير"؛ وقد تم إدراج صقر "الجير" في الملحق الأول لاتفاقية سايتس سنة 1979م، الصقر "الحر"؛ وقد تم إدراج ((الصقر الحر)) في الملحق الثاني لاتفاقية سايتس سنة 1979م.</p>
+<p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">يجب اتباع الخطوات التالية عند دخول الصقور لجمهورية مصر العربية</b></p>
+<p><b>1 -</b> وجوب استيراد الصقور من دول غير مسجل فيها مرض إنفلونزا الطيور.</p>
+<p><b>2 -</b> وجوب إرفاق تصريح أو شهادة «سايتس» من بلد التصدير أو دولة المصدر من خلال السلطة الإدارية بالدولة المصدرة، كما أن جواز سفر الصقر يستخدم كبديل عن شهادة سايتس في كثير من دول العالم ومنها دول الخليج، وهو أيضاً يعد وثيقة ملكية لمالك الصقر، حيث يمكن لمالك جواز الصقر أو من ينوب عنه رسمياً بالانتقال بالصقر عبر الحدود، ورغم أنه يغني عن استخدام أو اصطحاب شهادة سايتس - إلا أن سلطة تنفيذ السايتس في مصر لا تعترف "بجواز السفر" بديلاً عن شهادة سايتس.</p>
+<p><b>3 -</b> لا بد أن تكون الصقور مصحوبة بشهادة صحية من الحجر البيطري التابع للبلد القادم منها؛ تفيد أو تثبت خلو الصقر من الأمراض، وكذلك تفيد باستيفاء التطعيمات والتحصينات الضرورية والمسموح بتصديرها للخارج.</p>
+<p><b>4 -</b> وجود أذن أو تصريح استيراد أو تصدير من سلطة السايتس في مصر (الإدارة العامة للحفاظ على الحياة البرية) وعنوانها: الإدارة المركزية لحدائق الحيوان والحفاظ على الحياة البرية - شارع مراد - الجيزة .. موضحاً به نوع الحيوانات ومنشأها.</p>
+<p>ويجب تصديق "اللجنة الإدارية لتنفيذ اتفاقية السايتس" على قرار اللجنة العلمية. (قرار وزير الزراعة واستصلاح الأراضي رقم 140 لسنة 2006م)، وتضم تلك اللجنة في عضويتها مدير عام الجمارك أو من ينوبه ويرأسها "رئيس الإدارة المركزية لحدائق الحيوان والحفاظ على الحياة البرية".</p>
+<p><b>5 -</b> بعد استيفاء أو تحقيق الشروط السابقة والتأكد منها بمعرفة رجال الجمارك يتم تحصيل الضرائب المقررة وهي (5% ضريبة وارد + معفي قيمة مضافة) من قيمة الصقر وذلك إذا كان صاحبه لا يرغب في إعادة تصديره مرة أخرى أو يريد بيعه أو تركه في مصر، أما إذا كان دخول الصقر لغرض الاشتراك في المسابقات أو المعارض أو لزوم السياحة والصيد، ويرغب صاحبه في العودة به مرة أخرى (إعادة تصدير)؛ فيتم تحرير استمارة جمركية رقم (93 ك.م)، وتحصيل مبلغ الضرائب الجمركية على سبيل الأمانة - يسترد عند إعادة التصدير - أو قبول خطاب ضمان بنكي. ويشترط في الحالة الأخيرة أن يكون هناك "حجل" أو حلقة معدنية مغلقة مثبتة حول ساق الصقر؛ مدون عليها الرقم الخاص به وذلك للتأكد من ذات النوع عند السفر، وهو نفسه رقم الهوية المدون في شهادة سايتس أو جواز السفر.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">💍</div><b>الذهب</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center;font-weight:900;color:#0A1E5C;font-size:15px">ماهى كمية سبائك أو مشغولات "الذهب" المسموح لي كـ راكب / مسافر اصطحابها معي؟</p>
+<p>وفقاً لقانون مصلحة الدمغة، رقم 68 لسنة 1976 والمعدل برقم 15 لسنة 2002 بشأن الرقابة على المعادن الثمينة؛ فإن مصلحة دمغ المصوغات والموازين - التابعة لوزارة التموين والتجارة - تختص بالرقابة على المعادن الثمينة المطروحة بالأسواق المحلية والمصدرة أو المستوردة من الخارج، بالإضافة إلى فحص وتثمين المعادن الثمينة المضبوطة على ذمة قضايا، سواء كانت سبائك أو مشغولات ذهبية.</p>
+<p>كما ينص ذات القانون في المادة (2) على أنه: "لا يجوز بيع المشغولات الذهبية أو الفضية أو ... الخ من المعادن الثمينة، أو طرحها للبيع أو حيازتها بقصد البيع إلا إذا كانت مدموغة بدمغة الحكومة المصرية" وذلك للتأكد من مطابقتها للمواصفات القياسية" كذلك نصت المادتان (15)، (16) من ذات القانون "مع عدم الإخلال بأحكام قانون الجمارك رقم 66 لسنة 1963 إذا كانت الأصناف المذكورة في هذا القانون - المشغولات الذهبية أو الفضية أو ... الخ - واردة من الخارج بغير قصد الاستعمال الشخصي فلا يجوز سحبها من الجمارك أو الإفراج عنها إلا بعد عرضها على مصلحة دمغ المصوغات والموازين لفحصها ودمغها أو ترقيمها بعد تحصيل الرسوم المقررة في هذا الشأن" وللمستورد .. الخيار بين إعادة تصديرها في الحال أو تقديمها للدمغ".</p>
+<p style="text-align:center;font-weight:900;color:#0A1E5C">الرسوم والضرائب الجمركية على المشغولات الذهبية والفضية</p>
+<p>- تفرض الدولة 10% ضريبة وارد + 14% ضريبة قيمة مضافة على المشغولات الذهبية المستوردة.</p>
+<p>- و 30% ضريبة وارد + 14% ضريبة قيمة مضافة على المشغولات الفضية المستوردة.</p>
+<p><b>ملحوظة مهمة جداً:</b> بشأن المعاملة الضريبية عند الإفراج الجمركي على المشغولات الذهبية والفضية والبلاتينية والأحجار الكريمة المستوردة: فإنه وفقاً لنص البند (9) من المادة (10) من قانون القيمة المضافة رقم (67) لسنة 2016: فإن (وعاء الضريبة) أو القيمة التي تتخذ أساساً لحساب ضريبة القيمة المضافة عند الإفراج الجمركي هو: قيمة التشغيل (المصنعية) التي تحددها مصلحة الجمارك مضافاً إليها الضرائب الجمركية وغيرها من الضرائب والرسوم المفروضة، ويقصد بالمصنعية هنا (الفرق بين السعر المعلن للجرام والقيمة الواردة بالفاتورة).</p>
+<p><b>مثال:</b> بفرض أن الراكب بصحبته 200 جرام ذهب وسعر الجرام هو 1500 جنيه، والمصنعية على الجرام (80) جنيه، أن إجمالي القيمة هي 200 × 1500 = 300 ألف جنيه، والمصنعية 16000 جنيه</p>
+<p>- ضريبة الوارد هي 10% × 300,000 = 30 ألف جنيه</p>
+<p>- قيمة ضريبة القيمة المضافة هي (ضريبة الوارد + المصنعية) × 14%</p>
+<p>= (30000 + 16000) × 14% = 6440 جنيه</p>
+<p style="background:#FEF08A;padding:8px;border-radius:8px;text-align:center">أذن إجمالي الضرائب المقررة على كمية 200 جرام ذهب = 36440 جنيه</p>
+<p>- وقد صدر أخيراً قرار دولة رئيس مجلس الوزراء رقم 1801 لسنة 2023 بإعفاء الواردات من أصناف الذهب بصحبة الركاب القادمين من الخارج من الضريبة الجمركية والرسوم الأخرى عدا ضريبة القيمة المضافة، وذلك لمدة (6) أشهر، لذلك فإن ضريبة القيمة المضافة على الذهب يتم احتسابها من المصنعية فقط المقرر عنها من الراكب بموجب فاتورة، أو قيمة المصنعية الواردة بالبروتوكول المبرم بين مصلحة الضرائب وشعبة الذهب بمنشور مصلحة الجمارك رقم 57 لسنة 2022 أيهما أعلى</p>
+<p><b>مثال:</b> بفرض أن الراكب بصحبته 200 جرام ذهب والمصنعية على الجرام (80) جنيه، أن إجمالي المصنعية 16000 جنيه وقيمة ضريبة القيمة المضافة = 16000 × 14% = 2240 جنيه فقط</p>
+<p style="background:#FEF08A;padding:8px;border-radius:8px;text-align:center">وهي ذاتها إجمالي الضرائب المقررة على كمية 200 جرام ذهب = 2240 جنيه، وفقاً لقرار دولة رئيس مجلس الوزراء السالف الذكر</p>
+<p>ولكن يجب التفرقة بين ما يرد مع الشخص العادي من الذهب كهدايا وبين ما يرد من مشغولات ذهبية مع (السيدات) بصفة عامة على الغواية الخاص بهم للاستعمال الشخصي وبالنسبة للأخيرة فإن الاحتفاظ بحلى السيدة من المشغولات الذهبية كاستعمال شخصي والمرور به من الجمارك أمر عادي، ولا تسأل عليه صاحبته حتى ولو زاد مقداره عن الكيلو جرام، طالما للاستعمال الشخصي، فلم يرد نص في القانون واللوائح يحدد كمية الاستخدام الشخصي للسيدة من حلى الغواية، لذلك يرجع تقدير تلك الكمية لرجال الجمارك داخل الدوائر الجمركية سواء في الوصول أو السفر ويتوقف ذلك على عدة معايير ومؤشرات ((تتفق والعقل والمنطق)) ومنها المقارنة بين الكمية ومستوى الشخصية حاملة المشغولات، فإن كان مستواها الاقتصادي والاجتماعي وطبوعرفيتها تسمح بامتلاك هذه الكمية من المشغولات؛ فيسمح لها رجل الجمارك بالمرور دون تحصيل الجمارك أو حجز أو العرض على مصلحة دمغ المصوغات والموازين، كذلك البلد القادمة منها الراكبة، وغالباً ما لا يكون هناك أي تضييقات طالما الكميات معقولة ويمكن توصيفها أنها للاستعمال الشخصي.</p>
+<p>وفى حالات المغادرة والسفر خارج البلاد فلا يسمح إلا في حدود الاستخدام الشخصي للمشغولات والسبائك، وبشرط وجود فواتير شراء وأن يكون الذهب مدموغ بالدمغة المصرية، ومن ناحية أخرى، ونتيجة ظهور حواجز تعترض انتقال الأموال؛ لجأ بعض التجار لتهريب السبائك الذهبية للخارج لتمويل استيراد البضائع، بعيداً عن الاعتمادات الاستيرادية التي قد تستغرق وقتاً في ظل قوانين الانتظار التي تضعها البنوك ويتم خلالها تحديد مبلغ محدد للتحويل، ولذلك يعتبر تهريب السبائك الذهبية للخارج في حكم جرائم تهريب الأموال للخارج ويطبق عليها قانون مكافحة غسيل الأموال رقم 80 لسنة 2002، وقانون البنك المركزي والجهاز المصرفي رقم 194 لسنة 2020.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">💵</div><b>العملات</b><span>▼</span></div><div class="procBody">
+<p>لقد نظم قانون البنك المركزي والجهاز المصرفي رقم 194 لسنة 2020، في المادة 213 منه؛ عملية انتقال الأموال الداخل أو خارج البلاد بصحبة الركاب / المسافرين.</p>
+<p>حيث تضمنت أحكام القانون السابق:</p>
+<p><b>1 -</b> أن المسافر / الراكب عند السفر أو الوصول سواء كان مصري أو أجنبي لا يجوز له حمل مبالغ مصرية تزيد عن خمسة آلاف جنيه مصري.</p>
+<p><b>2 -</b> أن الراكب القادم من الخارج سواء كان مصري أو أجنبي؛ عند وصوله يجوز له حمل مبالغ أجنبية بدون حد أقصى بشرط الإفصاح عن مقدار المبالغ التي يحملها - لرجال الجمارك - في الإقرار المعد لذلك إذا جاوزت عشرة آلاف دولار أو ما يعادلها من العملات الأجنبية الأخرى.</p>
+<p><b>3 -</b> عند السفر يكون حد الإفصاح خمسة آلاف دولار أمريكي أو ما يعادل ذلك من العملات الأجنبية الأخرى، ولا يجوز للمسافر المصري أو الأجنبي حمل مبالغ أجنبية تزيد عن عشرة آلاف دولار أمريكي أو ما يعادلها من العملات الأجنبية الأخرى حتى ولو أفصح.</p>
+<p><b>4 -</b> يسمح لجميع المسافرين (مواطنين مقيمين أو أجانب) عند المغادرة بحمل ما تبقى من المبالغ الأجنبية السابق الإفصاح عنها عند الوصول إذا زادت على عشرة آلاف دولار أمريكي أو ما يعادلها بالعملات الأجنبية الأخرى، وبشرط اصطحابهم لذات إقرار الإفصاح السابق أخذه عند قدومهم والمختوم بخاتم الدخول، وبعد المطابقة ومراجعة النقود يتم ختم ذات الإقرار بختم السفر من الجوازات، ويسحب منه بمعرفة الجمارك.</p>
+<p><b>5 -</b> يحظر إدخال النقد المصري أو الأجنبي أو إخراجه من خلال الرسائل والطرود البريدية.</p>
+<p><b>6 -</b> كما حددت المادة (233) من ذات القانون (194 لسنة 2020) العقوبات التي تنطبق في حالة مخالفة أحكام المادة 213 سالفة الذكر حيث نصت على: "يعاقب بالحبس مدة لا تقل عن ثلاثة أشهر وبغرامة لا تقل عن المبلغ المالي محل الجريمة ولا تزيد على أربعة أمثال ذلك المبلغ، أو بإحدى هاتين العقوبتين، كل من خالف أيا من أحكام المادة (213) من هذا القانون، وفي جميع الأحوال تضبط المبالغ والأشياء محل الدعوى ويحكم بمصادرتها، فإن لم تضبط حكم بغرامة إضافية تعادل قيمتها".</p>
+<p style="background:#FEF08A;padding:8px;border-radius:8px;text-align:center">في حالة ضبط أموال أو نقد معد للتهريب داخل الدوائر الجمركية هل يجوز لرجال الضبط القضائي - من السلطات الأخرى بخلاف رجال الجمارك - تحرير محاضر ضبط؟</p>
+<p>فيما عدا حالة التلبس أو توافر إذن النيابة المسبق فإنه: للسلطة الجمركية وحدها تحرير محاضر تهريب الأموال المضبوطة في الدوائر الجمركية وقد استند هذا التأكيد على:</p>
+<p><b>أولاً:</b> قرار رئيس مجلس الوزراء رقم 1463 لسنة 2006 والمنشور في الجريدة الرسمية بالعدد 34 في 24 / أغسطس / 2006 حيث جاء بنص المادة الأولى بالقرار: "يكون إفصاح المسافر عند الدخول أو الخروج منها، عما بحوزته من النقد الأجنبي الذي يتجاوز عشرة آلاف دولار أمريكي أو ما يعادلها، على نموذج يتضمن البيانات التي تحددها وحدة مكافحة غسل الأموال، وتكون مصلحة الجمارك هي المسئولة عن تلقي بيانات الإفصاح المشار إليها في منافذ الدخول والخروج، وذلك وفقاً للقواعد والإجراءات التي يصدر بها قرار من وزير المالية .. إلخ"</p>
+<p><b>ثانياً:</b> كتاب السيد الأستاذ / مستشار أول محافظ البنك المركزي المصري رقم 918 في 24 / 2 / 2010 والذي يقضي بأنه "مع عدم الإخلال بأحكام المادتين (116)، (126) من قانون البنك المركزي والجهاز المصرفي والنقد الصادر بالقانون رقم 88 لسنة 2003، يجب على كل شخص عند دخوله إلى البلاد أو مغادرته الإفصاح للسلطات الجمركية عما يحمله مما تجاوز قيمته عشرة آلاف دولار أمريكي أو ما يعادلها بالنقد الأجنبي أو الأوراق المالية والأوراق التجارية القابلة للتداول لحاملها....، وللسلطات الجمركية من مأموري الضبط القضائي في حالة عدم القيام بواجب الإفصاح أو تقديم بيانات غير صحيحة بشأن سؤال المخالف عن مصدر ما بحوزته من النقد الأجنبي أو الأوراق المالية والتجارية المشار إليها، وأغراض استخدامها وتتولى هذه السلطات اتخاذ إجراءات ضبط النقد والأوراق المالية والتجارية في الحالات المنصوص عليها في الفقرة السابقة .. وكذلك عند قيام دلائل على ارتكاب جريمة غسل الأموال أو تمويل الإرهاب، على أن ترسل ما حرره من محاضر في هذا الشأن إلى السلطة المختصة لإجراء شئونها فيها".</p>
+<p>وقد صدرت التعليمات الخميس الموافق 27 / 12 / 2012 للمنافذ الجمركية بالمنشور رقم 36 تعليمات من رئيس مصلحة الجمارك للتنفيذ بكل دقة منعاً للمساءلة القانونية ولحسن سير العمل وذلك بتعليمات من وزير المالية المصري.</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🪙</div><b>العملات التذكارية</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">حظر دخول وخروج العملات التذكارية والأثرية:</b></p><p>يُحظر جلب أو إخراج العملات التذكارية والعملات القديمة والنادرة بصحبة الركاب بدون موافقة مسبقة، لأنها قد تخضع لقانون حماية الآثار رقم 117 لسنة 1983 وقانون البنك المركزي والجهاز المصرفي رقم 194 لسنة 2020.</p><p>أي عملات معدنية أو ورقية قديمة أو تذكارية يتم ضبطها بصحبة الراكب يتم عرضها على الجهات المختصة (مصلحة الآثار - البنك المركزي) لتحديد ما إذا كانت أثرية أو لها قيمة تاريخية.</p><p>في حالة ثبوت أنها عملات أثرية، يتم الحجز وعمل محضر تهريب آثار، ولا يجوز الإفراج عنها إلا بموافقة وزارة السياحة والآثار.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي عملات قديمة / تذكارية / نادرة بدون موافقة = حجز وعرض على الآثار</p></div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🩺</div><b>الأجهزة الطبية</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">الأجهزة الطبية بصحبة الركاب:</b></p><p>يُسمح للراكب باصطحاب الأجهزة الطبية الخاصة به للاستعمال الشخصي فقط (مثل جهاز الضغط - جهاز السكر - جهاز التنفس - الكرسي المتحرك) بدون جمارك، بشرط أن تكون للاستعمال الشخصي وبكمية معقولة وأن يثبت حاجته لها بتقرير طبي إن طلب منه ذلك.</p><p>أما الأجهزة الطبية بكميات تجارية أو بغرض البيع والتداول، فلا يجوز الإفراج عنها إلا بعد موافقة هيئة الدواء المصرية والإدارة المركزية للشئون الصيدلية بوزارة الصحة، وموافقة الإدارة العامة للعلاج الحر، طبقاً لقانون مزاولة مهنة الصيدلة رقم 127 لسنة 1955 وتعديلاته.</p><p>كما أن الأجهزة الطبية التي تعمل بالأشعة أو الليزر أو الأجهزة المزروعة بالجسم تخضع لفحص خاص وعرض على الجهات الصحية المختصة.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أجهزة طبية بكمية تجارية بدون موافقة وزارة الصحة = حجز ومحضر</p></div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🦁</div><b>الحياة البرية</b><span>▼</span></div><div class="procBody">
+<p style="text-align:center"><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">الحياة البرية</b></p>
+<p>تخضع جميع الحيوانات والنباتات البرية المهددة بالانقراض لاتفاقية التجارة الدولية في الأنواع المهددة بالانقراض (CITES)، ولا يجوز دخولها أو خروجها من مصر إلا بتصريح من بلد التصدير وتصريح استيراد من السلطة المختصة في مصر (الإدارة العامة للحفاظ على الحياة البرية - الإدارة المركزية لحدائق الحيوان والحفاظ على الحياة البرية - شارع مراد - الجيزة).</p>
+<p><b>أولاً: الحيوانات الحية:</b> يُحظر دخول أو خروج أي حيوان بري حي بصحبة الركاب بدون تصريح سايتس من دولة التصدير + موافقة سلطة السايتس في مصر + شهادة صحية بيطرية من الحجر البيطري تفيد خلوه من الأمراض واستيفاء التطعيمات. ويشمل ذلك: الصقور - الببغاوات - السلاحف - التماسيح - الثعابين - القرود - الأسود - النمور - الدببة - الغزلان - الطيور النادرة وغيرها.</p>
+<p><b>ثانياً: أجزاء ومنتجات الحيوانات:</b> يُحظر دخول أو خروج العاج - قرون وحيد القرن - جلود التماسيح والثعابين والنمور - ريش الطيور النادرة - المرجان - الأصداف النادرة - أو أي منتج مصنوع من حيوان أو نبات مهدد بالانقراض، بدون تصريح سايتس. العاج يتم ضبطه في صورة تماثيل - سبح - عقود - مقابض سكاكين - تحف، ويتم عرضه على الإدارة العامة للحفاظ على الحياة البرية لتحديد ما إذا كان عاج طبيعي أو مصنع.</p>
+<p><b>ثالثاً: النباتات البرية:</b> يُحظر دخول أو خروج نباتات الصبار النادرة - زهرة الأوركيد البرية - نباتات الزينة البرية المهددة بالانقراض - البذور النادرة، بدون تصريح سايتس.</p>
+<p><b>رابعاً: إجراءات الضبط:</b> 1- تحريز وعمل محضر ضبط جمركي. 2- عرض على الإدارة العامة للحفاظ على الحياة البرية لتحديد النوع وهل هو مدرج بملاحق سايتس أم لا. 3- الملحق الأول مثل صقر الشاهين والجير = حجز ومحضر تهريب ونيابة عامة. 4- الملحق الثاني مثل الصقر الحر = حجز لحين استيفاء تصاريح أو إعادة تصدير. 5- إيداع الحيوانات الحية بحديقة الحيوان بالجيزة لحين قرار النيابة.</p>
+<p><b>خامساً: الصقور:</b> صقر الشاهين (ملحق أول 1977)، صقر الجير (ملحق أول 1979)، الصقر الحر (ملحق ثاني 1979). لا يعتد بجواز سفر الصقر بديلاً عن شهادة سايتس في مصر.</p>
+<p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي حيوان / نبات بري أو جزء منه بدون تصريح = حجز ومحضر - قانون البيئة رقم 4 لسنة 1994 وقرار وزير الزراعة رقم 140 لسنة 2006</p>
+</div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">📡</div><b>أجهزة التنصت والاتصالات</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">حظر دخول أجهزة التنصت والاتصالات بدون تصريح:</b></p><p>يُحظر جلب أو دخول أجهزة التنصت والتسجيل السري وأجهزة التجسس والتشويش وأجهزة الاتصالات اللاسلكية بصحبة الركاب بدون موافقة مسبقة من الجهاز القومي لتنظيم الاتصالات NTRA والجهات الأمنية المختصة، طبقاً لقانون تنظيم الاتصالات رقم 10 لسنة 2003.</p><p>ويشمل ذلك: أجهزة التنصت - الكاميرات الخفية - أجهزة تتبع GPS المخفية - أجهزة التشويش - أجهزة اللاسلكي - أجهزة فك الشفرة - الشرائح المجهولة.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي جهاز تنصت أو تشويش بدون تصريح = حجز ومحضر</p></div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🎖️</div><b>الزي العسكري</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">الزي العسكري:</b></p><p>استيراد الزي العسكري المصري مخالف لأمر رئيس مجلس الوزراء ونائب الحاكم العسكري العام رقم [6] لسنة 1996 بحظر تصنيع وتداول الزي الرسمي المخصص لرجال القوات المسلحة ورجال الشرطة بغير ترخيص من الجهة المختصة ... وأن مخالفة ذلك يمثل جريمة بناء على أمر رئيس الوزراء ونائب الحاكم العسكري العام رقم 5 لسنة 1997 بتعديل بعض أحكام الأمر رقم [6] لسنة 1996.</p><p>كذلك الملابس المموهة محظور استيرادها أو تداولها طبقاً لقرار وزير التجارة والصناعة رقم 151 لسنة 2015 وتعليمات وزارة الدفاع.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي زي عسكري مصري أو ملابس مموهة بدون ترخيص = حجز ومحضر</p></div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🗺️</div><b>الخرائط</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">حظر حيازة الخرائط التي تظهر حلايب وشلاتين ضمن الحدود السياسية للسودان:</b></p><p>أن جلب أي خريطة جغرافية لمصر تنتقص منها حلايب وشلاتين من حدها الجنوب الشرقي، وترميها داخل الحدود السودانية، يُخالف الأمن القومي .. حيث ورد في الكتاب الدوري الصادر من مجلس الوزراء بتاريخ 12/3/2014م بشأن ضرورة مراعاة الدقة فيما يتعلق بنشر خرائط عن مصر والتأكد من صحة الحدود مع كافة دول الجوار، مع التشديد على أن الحدود المصرية الجنوبية عبارة عن خط الاستقامة يمتد من الحدود الليبية غرباً حتى البحر الأحمر شرقاً وينطبق على خط عرض 22 درجة شمالاً، مع ضرورة اعتماد الهيئة المصرية العامة للمساحة لتلك الخرائط طبقاً للقرار الجمهوري رقم 298 لسنة 1984.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي خريطة تظهر حلايب وشلاتين خارج حدود مصر = حجز ومحضر - أمن قومي</p></div></div>
+<div class="proc"><div class="procHead" onclick="toggleProc(this.parentElement)"><div style="font-size:26px">🔫</div><b>الأسلحة</b><span>▼</span></div><div class="procBody"><p><b style="background:#FEF08A;padding:2px 6px;border-radius:6px">حظر دخول الأسلحة وأجزاء الأسلحة إلا بتصريح:</b></p><p>فقد تضمن قرار السيد رئيس جمهورية مصر العربية بالقانون رقم 129 لسنة 2014 بتعديل بعض أحكام القانون رقم 394 لسنة 1954 والمتضمن عدم جواز استيراد أي من الأسلحة النارية والمنصوص عليها في الجداول الملحقة بهذا القانون وذخائرها إلا بعد موافقة وزارة الدفاع وتحدد وزارة الدفاع الكمية المسموح باستيرادها.</p><p>وحيث تضمن قانون الأسلحة والذخائر المصري رقم 394 لسنة 1954م في المادة 35 مكرر (1): يعتبر أسلحة نارية في حكم هذا القانون أجزاء الأسلحة النارية المنصوص عليها بالجدولين 2 ، 3 وكاتمات أو مخفضات الصوت والتلسكوبات المعدة لتركيبها للأسلحة النارية، ويعاقب على الاتجار فيها أو استيرادها أو صنعها أو إصلاحها بالمخالفة لأحكام هذا القانون بذات العقوبات المنصوص عليها في هذا القانون على الشأن الأسلحة النارية الكاملة.</p><p style="background:#FEE2E2;padding:8px;border-radius:8px;text-align:center">⚠️ أي سلاح ناري أو جزء منه أو كاتم صوت أو تلسكوب أو ذخيرة بدون موافقة وزارة الدفاع = محضر تهريب وحجز</p></div></div>
+</div><div class="home-btn" onclick="showHome()">🏠 عودة للصفحة الرئيسية</div><div style="text-align:center;color:#94A3B8;font-size:12px;font-weight:700;margin:16px 0">Developed by Abdelrahman Hassan</div></div>
+</div>
+</div>
+<script>
+function toggleProc(el){var wasOpen=el.classList.contains('open');var all=document.querySelectorAll('#proceduresPage .proc');all.forEach(function(p){p.classList.remove('open');});if(!wasOpen){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'start'});}}
+const OCR_API_KEY="K8232962674869288957";const ADMIN_EMAIL="abdelrahman.hassan212@gmail.com";
+function showMsg(t){var el=document.getElementById('debug');if(el)el.innerText=t;}
+function fmtDate(t){if(!t)return'---';var d=new Date(t);return d.toLocaleDateString('ar-EG')+' - '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});}
+function fmtSeenStatus(t){
+  if(!t)return'غير محدد';
+  var diff=Date.now()-Number(t);
+  if(diff<60000)return'متصل الآن';
+  if(diff<3600000)return'منذ '+Math.floor(diff/60000)+' دقيقة';
+  if(diff<86400000)return'منذ '+Math.floor(diff/3600000)+' ساعة';
+  return fmtDate(t);
+}
+window.onerror=function(m){showMsg('خطأ: '+m);};
+const firebaseConfig={apiKey:"AIzaSyCrSzLukf83CBMCs8NDqJaO08JVyCScteU",authDomain:"customs-43691.firebaseapp.com",databaseURL:"https://customs-43691-default-rtdb.firebaseio.com",projectId:"customs-43691",storageBucket:"customs-43691.firebasestorage.app",messagingSenderId:"332613849236",appId:"1:332613849236:web:a3d153ff32dbff480f2481"};
+try{firebase.initializeApp(firebaseConfig);}catch(e){}
+const db=firebase.database();const auth=firebase.auth();const isAdminPreview=window.location.search.includes('admin=1');
+let deviceId=localStorage.getItem('myDeviceId');if(!deviceId){deviceId='DEV-'+Math.random().toString(36).substring(2,10).toUpperCase()+'-'+Date.now().toString().slice(-4);localStorage.setItem('myDeviceId',deviceId);}
+let myRequestKey=localStorage.getItem('myRequestKey')||null;let isAdmin=false;let notifOn=false;let listening=false;
+let sessionWatchActive=false;let badgeListenerActive=false;let newReqListenerActive=false;let logsListenerActive=false;
+
+function hasVerifiedAdminSession(){
+  return !!(auth.currentUser && auth.currentUser.email && auth.currentUser.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+}
+
+function clearAdminFlag(){
+  isAdmin=false;
+  localStorage.removeItem('isAdminUser');
+  try{db.ref('requests').off('child_added');db.ref('userLogs').off();}catch(e){}
+  newReqListenerActive=false;
+  logsListenerActive=false;
+  updateAdminCard();
+}
+
+function ensureUserAuthSession(){
+  if(hasVerifiedAdminSession())return Promise.resolve(auth.currentUser);
+  if(auth.currentUser)return Promise.resolve(auth.currentUser);
+  return auth.signInAnonymously().catch(function(){return null;});
+}
+
+function openImgModal(src,caption){
+  document.getElementById('modalImg').src=src;
+  document.getElementById('modalCaption').innerText=caption||'';
+  document.getElementById('imgModal').style.display='flex';
+}
+function closeImgModal(){
+  document.getElementById('imgModal').style.display='none';
+  document.getElementById('modalImg').src='';
+}
+
+function normalizePhone(raw){
+  return String(raw||'')
+    .trim()
+    .replace(/[\s\u200e\u200f\u202a-\u202e\-()]/g,'')
+    .replace(/[٠-٩]/g,function(d){return '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)];})
+    .replace(/[۰-۹]/g,function(d){return '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)];})
+    .replace(/[^0-9]/g,'');
+}
+
+function normalizeCode(raw){
+  return String(raw||'')
+    .trim()
+    .replace(/[\s\u200e\u200f]/g,'')
+    .replace(/[٠-٩]/g,function(d){return '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)];})
+    .replace(/[۰-۹]/g,function(d){return '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)];})
+    .replace(/[^0-9]/g,'');
+}
+
+function clearLocalSessionData(){
+  localStorage.removeItem('savedUser');
+  localStorage.removeItem('savedName');
+  localStorage.removeItem('savedCode');
+  localStorage.removeItem('savedDeviceId');
+  localStorage.removeItem('myRequestKey');
+  localStorage.removeItem('myPendingPhone');
+  localStorage.removeItem('myAcceptedAt');
+  localStorage.removeItem('_lastSeenPing');
+}
+
+function forceKickNow(reasonMsg){
+  try{
+    var uPhone=localStorage.getItem('savedUser')||localStorage.getItem('myPendingPhone');
+    if(uPhone)db.ref('requests').orderByChild('phone').equalTo(uPhone).off();
+    if(myRequestKey)db.ref('requests/'+myRequestKey).off();
+  }catch(e){}
+  clearLocalSessionData();
+  alert(reasonMsg||'تم طردك بواسطة الأدمن. اطلب كود جديد للدخول.');
+  location.reload();
+}
+
+function updateAdminCard(){const el=document.getElementById('adminBell');if(!el)return;if(isAdmin&&hasVerifiedAdminSession()){el.classList.remove('hidden');}else{el.classList.add('hidden');}}
+function updateBadge(count){const badge=document.getElementById('reqBadge');if(!badge)return;if(count>0){badge.classList.remove('hidden');badge.innerText=count;}else{badge.classList.add('hidden');}}
+
+function touchLastSeen(forceNow){
+  var phone=localStorage.getItem('savedUser')||'';
+  var code=localStorage.getItem('savedCode')||'';
+  var name=localStorage.getItem('savedName')||'';
+  if(!phone||!code)return;
+  var now=Date.now();
+  if(!forceNow && (now-(Number(localStorage.getItem('_lastSeenPing')||0))<15000))return;
+  localStorage.setItem('_lastSeenPing',String(now));
+  ensureUserAuthSession().then(function(){
+    db.ref('userLogs/'+phone).update({
+      name:name||phone,
+      phone:phone,
+      code:code,
+      lastActive:now
+    });
+  });
+}
+
+function saveSearchLog(term){
+  term=(term||'').trim();
+  if(term.length<3)return;
+  var phone=localStorage.getItem('savedUser')||'';
+  var code=localStorage.getItem('savedCode')||'';
+  var name=localStorage.getItem('savedName')||'';
+  if(!phone||!code)return;
+  var now=Date.now();
+  localStorage.setItem('_lastSeenPing',String(now));
+  var arr=[];
+  try{arr=JSON.parse(localStorage.getItem('myLastSearches_'+phone)||'[]');}catch(e){arr=[];}
+  if(arr.length && arr[0].q===term){
+    arr[0].t=now;
+  }else{
+    arr.unshift({q:term,t:now});
+  }
+  arr=arr.slice(0,5);
+  localStorage.setItem('myLastSearches_'+phone,JSON.stringify(arr));
+  ensureUserAuthSession().then(function(){
+    db.ref('userLogs/'+phone).update({
+      name:name||phone,
+      phone:phone,
+      code:code,
+      searches:arr,
+      lastActive:now
+    });
+  });
+}
+
+function compressScanThumb(dataUrl,callback){
+  if(!dataUrl||typeof callback!=='function')return;
+  var img=new Image();
+  img.onload=function(){
+    var canvas=document.createElement('canvas');
+    var maxW=480;
+    var scale=Math.min(1,maxW/(img.width||480));
+    canvas.width=Math.max(1,Math.floor((img.width||480)*scale));
+    canvas.height=Math.max(1,Math.floor((img.height||360)*scale));
+    var ctx=canvas.getContext('2d');
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    callback(canvas.toDataURL('image/jpeg',0.55));
+  };
+  img.onerror=function(){callback('');};
+  img.src=dataUrl;
+}
+
+function saveScanLog(thumbDataUrl,extractedText){
+  var phone=localStorage.getItem('savedUser')||'';
+  var code=localStorage.getItem('savedCode')||'';
+  var name=localStorage.getItem('savedName')||'';
+  if(!phone||!code||!thumbDataUrl)return;
+  var now=Date.now();
+  localStorage.setItem('_lastSeenPing',String(now));
+  ensureUserAuthSession().then(function(){
+    return db.ref('userLogs/'+phone+'/scans').once('value').then(function(snap){
+      var arr=[];
+      var val=snap.val();
+      if(Array.isArray(val))arr=val.filter(Boolean);
+      else if(val&&typeof val==='object')arr=Object.values(val).filter(Boolean);
+      arr.unshift({
+        img:thumbDataUrl,
+        text:(extractedText||'').slice(0,180),
+        t:now
+      });
+      arr=arr.slice(0,5);
+      return db.ref('userLogs/'+phone).update({
+        name:name||phone,
+        phone:phone,
+        code:code,
+        scans:arr,
+        lastActive:now
+      });
+    });
+  });
+}
+
+function openInside(){document.getElementById('home').style.display='none';document.getElementById('admin').style.display='none';document.getElementById('inside').style.display='block';document.getElementById('homePage').style.display='block';document.getElementById('elbenoodPage').style.display='none';document.getElementById('drugsPage').style.display='none';document.getElementById('proceduresPage').style.display='none';updateAdminCard();if(isAdmin&&hasVerifiedAdminSession())startBadgeListener();touchLastSeen(true);window.scrollTo(0,0);}
+function startBadgeListener(){if(!isAdmin||!hasVerifiedAdminSession()||badgeListenerActive)return;badgeListenerActive=true;db.ref('requests').on('value',snap=>{let c=0;snap.forEach(ch=>{var r=ch.val();if(r&&r.status==='pending')c++;});updateBadge(c);});}
+function backToHomeFromAdmin(){try{db.ref('requests').off('child_added');}catch(e){}newReqListenerActive=false;document.getElementById('admin').style.display='none';document.getElementById('inside').style.display='block';document.getElementById('homePage').style.display='block';document.getElementById('elbenoodPage').style.display='none';document.getElementById('drugsPage').style.display='none';document.getElementById('proceduresPage').style.display='none';updateAdminCard();window.scrollTo(0,0);}
+function showAdminLogin(){document.getElementById('inside').style.display='none';document.getElementById('home').style.display='block';document.getElementById('adminLoginBox').classList.remove('hidden');document.getElementById('adminLoginBox').scrollIntoView({behavior:'smooth'});}
+function showMyOldRequest(){if(myRequestKey)listenToMyRequest(myRequestKey);}
+function saveApproved(r){
+  localStorage.removeItem('isAdminUser');
+  isAdmin=false;
+  localStorage.setItem('savedUser',r.phone);
+  localStorage.setItem('savedName',r.name&&r.name!==r.phone?r.name:(document.getElementById('nameInput').value||r.phone));
+  localStorage.setItem('savedCode',r.code);
+  localStorage.setItem('savedDeviceId',deviceId);
+  localStorage.setItem('myPendingPhone',r.phone);
+  if(r.acceptedAt)localStorage.setItem('myAcceptedAt',r.acceptedAt);
+  updateAdminCard();
+  if(!isAdminPreview){openInside();startSessionWatch();}
+}
+
+function startSessionWatch(){
+  var phone=localStorage.getItem('savedUser');
+  var code=localStorage.getItem('savedCode');
+  if(!phone||!code||sessionWatchActive)return;
+  sessionWatchActive=true;
+
+  ensureUserAuthSession().then(function(){
+    db.ref('requests').orderByChild('phone').equalTo(phone).on('value',snap=>{
+      if(!localStorage.getItem('savedUser')||!localStorage.getItem('savedCode'))return;
+      var found=false;
+      snap.forEach(c=>{
+        var r=c.val();
+        if(r&&r.code===code&&r.status==='approved'){
+          found=true;
+          if(r.deviceId&&r.deviceId!==deviceId){
+            forceKickNow('⚠️ هذا الرقم يحتاج لكود جديد.');
+          }
+        }
+      });
+      if(!found){
+        forceKickNow('⚠️ تم طردك من قِبل الأدمن. هذا الرقم يحتاج لكود جديد.');
+      }
+    });
+  });
+}
+
+function startAutoListen(){if(!myRequestKey||listening)return;listening=true;ensureUserAuthSession().then(function(){db.ref('requests/'+myRequestKey).on('value',snap=>{const r=snap.val();if(!r){return;}if(r.status==='approved'&&r.deviceId===deviceId){saveApproved(r);}else if(r.status==='rejected'){localStorage.removeItem('myRequestKey');myRequestKey=null;listening=false;document.getElementById('waiting').classList.add('hidden');showMsg('تم رفض الطلب، اطلب كود جديد');}});});}
+
+const saved=localStorage.getItem('savedUser');
+const savedCode=localStorage.getItem('savedCode');
+if(!saved || !savedCode){
+  auth.onAuthStateChanged(function(user){
+    if(user && user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase()){
+      isAdmin=true;
+      localStorage.setItem('isAdminUser','1');
+      openInside();
+      if(window.location.search.includes('goAdmin=1')){ setTimeout(openAdminPanel,400); }
+    }else if(!user){
+      clearAdminFlag();
+      auth.signInAnonymously().catch(function(){});
+    }else{
+      clearAdminFlag();
+    }
+  });
+}
+
+if(!isAdminPreview && saved && savedCode){
+  clearAdminFlag();
+  openInside();
+  startSessionWatch();
+}
+else if(!isAdminPreview && myRequestKey){
+  ensureUserAuthSession().then(function(){
+    db.ref('requests/'+myRequestKey).once('value',s=>{
+      if(!s.exists()){
+        localStorage.removeItem('myRequestKey');
+        myRequestKey=null;
+      }else if(s.val().status==='approved'&&s.val().deviceId===deviceId){
+        saveApproved(s.val());
+      }else{
+        document.getElementById('oldReqBox').classList.remove('hidden');
+        startAutoListen();
+      }
+    });
+  });
+}
+
+setInterval(function(){touchLastSeen(false);},30000);
+
+function listenToMyRequest(key){document.getElementById('waiting').classList.remove('hidden');document.getElementById('oldReqBox').classList.add('hidden');if(listening){db.ref('requests/'+key).once('value',snap=>{const r=snap.val();if(r)document.getElementById('waitingName').innerText='رقمك: '+r.phone;});return;}startAutoListen();db.ref('requests/'+key).once('value',snap=>{const r=snap.val();if(r)document.getElementById('waitingName').innerText='رقمك: '+r.phone;});}
+function enableNotif(){notifOn=true;if("Notification" in window)Notification.requestPermission();playSound();alert('تم تفعيل التنبيهات ✅');}
+function playSound(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;o.start();o.stop(ctx.currentTime+0.5);}catch(e){}}
+function notifyNew(phone){playSound();if(navigator.vibrate)navigator.vibrate([300,100,300]);const t=document.getElementById('toast');t.innerText='🔔 طلب جديد من رقم: '+phone+' - دوس هنا';t.style.display='block';t.onclick=()=>{t.style.display='none';openAdminPanel();};setTimeout(()=>{t.style.display='none';},10000);if(notifOn&&"Notification" in window&&Notification.permission==='granted')new Notification('طلب جديد',{body:'رقم: '+phone});}
+
+function requestCode(){
+  let userName=document.getElementById('nameInput').value.trim();
+  if(!userName){
+    showMsg('اكتب اسمك الثلاثي الأول');
+    alert('اكتب اسمك الثلاثي الأول');
+    return;
+  }
+  let phone=normalizePhone(document.getElementById('phoneInput').value);
+  if(!phone||phone.length!==11||!phone.startsWith('01')){
+    showMsg('الرقم غلط - لازم 11 رقم يبدأ بـ 01');
+    alert('اكتب رقم مصري صح 11 رقم يبدأ بـ 01');
+    return;
+  }
+
+  localStorage.setItem('savedName',userName);
+  const code=Math.floor(1000+Math.random()*9000).toString();
+
+  document.getElementById('waiting').classList.remove('hidden');
+  document.getElementById('oldReqBox').classList.add('hidden');
+  document.getElementById('waitingName').innerText=userName+' - رقمك: '+phone;
+  document.getElementById('deviceWarn').style.display='none';
+  showMsg('تم إرسال طلبك لـ عبد الرحمن ✅ في انتظار الكود');
+
+  ensureUserAuthSession().then(function(){
+    return db.ref('requests').push({
+      phone:phone,
+      name:userName,
+      code:code,
+      deviceId:deviceId,
+      status:'pending',
+      time:Date.now(),
+      acceptedAt:0,
+      isNewDevice:false
+    });
+  }).then(ref=>{
+    if(!ref)return;
+    myRequestKey=ref.key;
+    localStorage.setItem('myRequestKey',myRequestKey);
+    localStorage.setItem('myPendingPhone',phone);
+    listening=false;
+    startAutoListen();
+  }).catch(e=>{
+    showMsg('مشكلة في الاتصال بقاعدة البيانات: '+e.message);
+  });
+}
+
+function loginWithCode(){
+  let phone=normalizePhone(document.getElementById('phoneInput').value);
+  let code=normalizeCode(document.getElementById('codeInput').value);
+  if(!phone||phone.length!==11||!phone.startsWith('01')){
+    showMsg('اكتب رقمك صح (11 رقم يبدأ بـ 01)');
+    return alert('اكتب رقمك صح (11 رقم يبدأ بـ 01)');
+  }
+  if(!code||code.length!==4){
+    showMsg('اكتب الكود 4 أرقام اللي بعتهولك عبد الرحمن');
+    return alert('اكتب الكود 4 أرقام');
+  }
+  showMsg('جاري التأكد من الكود...');
+  ensureUserAuthSession().then(function(){
+    return db.ref('requests').orderByChild('phone').equalTo(phone).once('value');
+  }).then(snap=>{
+    let match=null;
+    snap.forEach(c=>{
+      var r=c.val();
+      if(r&&r.status==='approved'&&r.code===code)match={key:c.key,...r};
+    });
+    if(!match){
+      var hasPending=false;
+      snap.forEach(c=>{var r=c.val();if(r&&r.status==='pending')hasPending=true;});
+      if(hasPending){
+        showMsg('الطلب لسه مستني موافقة الأدمن');
+        return alert('الطلب لسه مستني موافقة الأدمن');
+      }
+      showMsg('هذا الرقم يحتاج لكود جديد');
+      return alert('هذا الرقم يحتاج لكود جديد');
+    }
+    if(match.deviceId&&match.deviceId!==deviceId){
+      showMsg('هذا الرقم يحتاج لكود جديد');
+      return alert('هذا الرقم يحتاج لكود جديد');
+    }
+    saveApproved(match);
+    showMsg('تم الدخول بنجاح ✅');
+  }).catch(e=>{
+    showMsg('خطأ في التحقق: '+e.message);
+  });
+}
+
+function loginAdminWithPassword(){
+  const email=document.getElementById('adminEmailInput').value.trim().toLowerCase();
+  const pass=document.getElementById('adminPassInput').value;
+  const msgEl=document.getElementById('adminLoginMsg');
+  if(!email||!pass){msgEl.innerText='اكتب الايميل والباسورد الأول';return;}
+  if(email!==ADMIN_EMAIL.toLowerCase()){msgEl.innerText='الايميل غلط';return;}
+  clearLocalSessionData();
+  auth.signInWithEmailAndPassword(email,pass).then(()=>{
+    localStorage.setItem('isAdminUser','1');
+    isAdmin=true;
+    updateAdminCard();
+    openAdminPanel();
+  }).catch(e=>{
+    msgEl.innerText='الباسورد غلط: '+e.message;
+  });
+}
+function adminLogout(){clearAdminFlag();auth.signOut().catch(function(){});location.reload();}
+
+function logoutAll(){
+  sessionWatchActive=false;
+  var uPhone=localStorage.getItem('savedUser')||localStorage.getItem('myPendingPhone');
+  try{
+    if(myRequestKey)db.ref('requests/'+myRequestKey).off();
+    if(uPhone){
+      db.ref('requests').orderByChild('phone').equalTo(uPhone).off();
+    }
+  }catch(e){}
+  clearAdminFlag();
+  auth.signOut().catch(function(){});
+  listening=false;
+  myRequestKey=null;
+  clearLocalSessionData();
+  ['nameInput','phoneInput','codeInput','adminEmailInput','adminPassInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  var alMsg=document.getElementById('adminLoginMsg');if(alMsg)alMsg.innerText='';
+  var alBox=document.getElementById('adminLoginBox');if(alBox)alBox.classList.add('hidden');
+  var wBox=document.getElementById('waiting');if(wBox)wBox.classList.add('hidden');
+  var oBox=document.getElementById('oldReqBox');if(oBox)oBox.classList.add('hidden');
+  document.getElementById('inside').style.display='none';
+  document.getElementById('admin').style.display='none';
+  document.getElementById('home').style.display='block';
+  showMsg('تم تسجيل الخروج بنجاح');
+  window.scrollTo(0,0);
+}
+
+function openAdminPanel(){
+  if(!hasVerifiedAdminSession()){
+    clearAdminFlag();
+    showAdminLogin();
+    var msgEl=document.getElementById('adminLoginMsg');
+    if(msgEl)msgEl.innerText='يلزم تسجيل دخول الأدمن بالإيميل والباسورد لفتح لوحة الأدمن.';
+    return;
+  }
+  isAdmin=true;
+  document.getElementById('home').style.display='none';
+  document.getElementById('inside').style.display='none';
+  document.getElementById('admin').style.display='block';
+  loadRequests();
+}
+
+function loadRequests(){
+  db.ref('requests').orderByChild('time').once('value',snap=>{
+    let html='';
+    let pending=0;
+    let arr=[];
+    snap.forEach(c=>{
+      let r=c.val();
+      if(!r)return;
+      if(r.status==='pending')pending++;
+      arr.push({key:c.key,...r});
+    });
+    document.getElementById('adminCount').innerText='('+pending+' معلق)';
+    updateBadge(pending);
+    arr.reverse();
+    arr.forEach(r=>{
+      var safePhone=r.phone?String(r.phone):'غير مسجل';
+      var safeName=r.name?String(r.name):'مستخدم';
+      var safeCode=r.code?String(r.code):'';
+      var stText=r.status==='pending'?'⏳ معلق':r.status==='approved'?'✅ مقبول (نشط)':'❌ مرفوض';
+      html+='<div class="req"><b>'+safeName+'</b> - '+safePhone+' - كود: '+(safeCode||'---')+' - '+stText+'<br><small>'+fmtDate(r.time)+'</small><br>';
+      if(r.status==='pending'){
+        html+='<button class="btn-green" onclick="approveReq(\''+r.key+'\')">✅ قبول</button>';
+        html+='<button class="btn-red" onclick="kickUser(\''+safePhone+'\',\''+safeCode+'\',\''+r.key+'\',\''+safeName+'\',true)">❌ رفض / إنهاء</button>';
+      }
+      if(r.status==='approved'){
+        html+='<button class="btn-red" onclick="kickUser(\''+safePhone+'\',\''+safeCode+'\',\''+r.key+'\',\''+safeName+'\',false)">🚪 طرد</button>';
+      }
+      html+='</div>';
+    });
+    document.getElementById('requests').innerHTML=html||'لا توجد طلبات';
+    if(!newReqListenerActive){
+      newReqListenerActive=true;
+      db.ref('requests').on('child_added',s=>{
+        let r=s.val();
+        if(!r)return;
+        if(r.status==='pending'&&s.key!==myRequestKey&&Date.now()-r.time<15000)notifyNew(r.phone||'غير مسجل');
+      });
+    }
+    loadLogs();
+  });
+}
+
+function kickUser(phone,code,key,name,isReject){
+  var p=normalizePhone(phone);
+  var label=(name?name+' - ':'')+(p||'هذا المستخدم');
+  var msg=isReject?('تأكيد رفض طلب ('+label+')؟'):('هل أنت متأكد من طرد ('+label+')؟ سيخرج فوراً ويمكنه طلب كود جديد.');
+  if(!confirm(msg))return;
+  var tasks=[];
+  if(p){
+    tasks.push(db.ref('userLogs/'+p).remove());
+    tasks.push(
+      db.ref('requests').orderByChild('phone').equalTo(p).once('value').then(snap=>{
+        var rm=[];
+        snap.forEach(ch=>{rm.push(ch.ref.remove());});
+        return Promise.all(rm);
+      })
+    );
+  }
+  if(key){
+    tasks.push(db.ref('requests/'+key).remove());
+  }
+  Promise.all(tasks).then(()=>{
+    loadRequests();
+    alert(isReject?'تم رفض وإنهاء الطلب ✅':'تم طرد المستخدم فوراً ✅');
+  });
+}
+
+function approveReq(key){
+  db.ref('requests/'+key).once('value',snap=>{
+    var reqData=snap.val();
+    if(!reqData)return;
+    var p=normalizePhone(reqData.phone);
+    var removeOldPromise=Promise.resolve();
+    if(p){
+      removeOldPromise=db.ref('requests').orderByChild('phone').equalTo(p).once('value').then(allSnap=>{
+        var ops=[];
+        allSnap.forEach(ch=>{
+          if(ch.key!==key&&ch.val()&&ch.val().status==='approved'){
+            ops.push(ch.ref.remove());
+          }
+        });
+        return Promise.all(ops);
+      });
+    }
+    removeOldPromise.then(()=>{
+      return db.ref('requests/'+key).update({status:'approved',acceptedAt:Date.now()});
+    }).then(()=>{
+      loadRequests();
+      alert('تم القبول ✅');
+    });
+  });
+}
+
+function renderLogsList(snap){
+  var users=[];
+  snap.forEach(function(c){
+    var r=c.val();
+    if(!r)return;
+    var searches=[];
+    if(Array.isArray(r.searches))searches=r.searches.filter(Boolean).slice(0,5);
+    else if(r.searches&&typeof r.searches==='object')searches=Object.values(r.searches).filter(Boolean).slice(0,5);
+
+    var scans=[];
+    if(Array.isArray(r.scans))scans=r.scans.filter(Boolean).slice(0,5);
+    else if(r.scans&&typeof r.scans==='object')scans=Object.values(r.scans).filter(Boolean).slice(0,5);
+
+    users.push({
+      key:c.key,
+      name:r.name?String(r.name):'مستخدم',
+      phone:r.phone?String(r.phone):(c.key||'غير مسجل'),
+      code:r.code?String(r.code):'',
+      lastActive:Number(r.lastActive||0),
+      searches:searches,
+      scans:scans
+    });
+  });
+
+  users.sort(function(a,b){return b.lastActive-a.lastActive;});
+
+  var h='<h3>متابعة المستخدمين (آخر ظهور + آخر 5 بحوث + آخر 5 سكان)</h3>';
+  if(!users.length){
+    h+='<div class="log-box"><small>لا توجد سجلات حتى الآن</small></div>';
+    document.getElementById('userLogsBox').innerHTML=h;
+    return;
+  }
+
+  users.forEach(function(u){
+    var searchesHtml='';
+    if(u.searches.length){
+      searchesHtml=u.searches.map(function(s,idx){
+        var q=typeof s==='string'?s:(s.q||'');
+        var t=typeof s==='object'&&s.t?(' ('+fmtDate(s.t)+')'):'';
+        return '<span class="search-chip">'+(idx+1)+'- '+q+'<small style="display:inline;color:#fde68a">'+t+'</small></span>';
+      }).join('');
+    }else{
+      searchesHtml='<small style="display:inline">لا توجد عمليات بحث بعد</small>';
+    }
+
+    var scansHtml='';
+    if(u.scans.length){
+      scansHtml='<div class="scan-strip">'+u.scans.map(function(sc,idx){
+        if(!sc||!sc.img)return'';
+        var cap=(u.name+' - صورة #'+(idx+1)+' - '+fmtDate(sc.t)+(sc.text?' | '+sc.text:'')).replace(/'/g,'&#39;');
+        return '<div class="scan-item"><img src="'+sc.img+'" onclick="openImgModal(this.src,\''+cap+'\')" alt="سكان"><span>'+fmtDate(sc.t)+'</span></div>';
+      }).join('')+'</div>';
+    }else{
+      scansHtml='<small style="display:inline">لا توجد صور سكان بعد</small>';
+    }
+
+    h+='<div class="log-box">'
+      +'<b>'+u.name+'</b> - '+u.phone
+      +'<div class="seen-pill">🕒 آخر ظهور: '+fmtSeenStatus(u.lastActive)+' ('+fmtDate(u.lastActive)+')</div>'
+      +'<div style="margin-top:8px"><small style="display:inline;color:#e2e8f0;font-weight:800">🔍 آخر 5 عمليات بحث:</small><br>'+searchesHtml+'</div>'
+      +'<div style="margin-top:10px"><small style="display:inline;color:#e2e8f0;font-weight:800">📷 آخر 5 صور سكان:</small>'+scansHtml+'</div>'
+      +'<button class="btn-red" style="margin-top:10px;padding:9px;font-size:13px" onclick="kickUser(\''+u.phone+'\',\''+u.code+'\',\'\',\''+u.name+'\',false)">🚪 طرد</button>'
+      +'</div>';
+  });
+
+  document.getElementById('userLogsBox').innerHTML=h;
+}
+
+function loadLogs(){
+  if(logsListenerActive)return;
+  logsListenerActive=true;
+  db.ref('userLogs').on('value',renderLogsList);
+}
+
+function showHome(){document.getElementById('homePage').style.display='block';document.getElementById('elbenoodPage').style.display='none';document.getElementById('drugsPage').style.display='none';document.getElementById('proceduresPage').style.display='none';touchLastSeen(true);window.scrollTo(0,0);}
+function showBenood(){document.getElementById('homePage').style.display='none';document.getElementById('elbenoodPage').style.display='block';document.getElementById('drugsPage').style.display='none';document.getElementById('proceduresPage').style.display='none';touchLastSeen(true);window.scrollTo(0,0);}
+function showDrugs(){document.getElementById('homePage').style.display='none';document.getElementById('elbenoodPage').style.display='none';document.getElementById('drugsPage').style.display='block';document.getElementById('proceduresPage').style.display='none';touchLastSeen(true);window.scrollTo(0,0);}
+function showProcedures(){document.querySelectorAll('#proceduresPage .proc').forEach(function(p){p.classList.remove('open');});document.getElementById('homePage').style.display='none';document.getElementById('elbenoodPage').style.display='none';document.getElementById('drugsPage').style.display='none';document.getElementById('proceduresPage').style.display='block';touchLastSeen(true);window.scrollTo(0,0);}
+/* ===== الإقرارات - 13 بند ===== */
+var ITEMS=[{name:"ملابس",icon:"👕",ward:0.40,jadwal:0},{name:"نظارات شمسية",icon:"🕶️",ward:0.40,jadwal:0},{name:"موبايلات / ساعات سمارت",icon:"📱",ward:0.10,jadwal:0,tanmeya:0.05},{name:"طابعة",icon:"🖨️",ward:0,jadwal:0},{name:"مكبر صوت",icon:"🔊",ward:0.05,jadwal:0},{name:"بلايستيشن / DVD",icon:"🎮",ward:0.60,jadwal:0},{name:"أحذية",icon:"👟",ward:0.60,jadwal:0},{name:"ساعات",icon:"⌚",ward:0.30,jadwal:0,tanmeya:0.10},{name:"مأكولات جافة",icon:"🥫",ward:0.40,jadwal:0},{name:"مكياج",icon:"💄",ward:0.45,jadwal:0.08},{name:"قطع غيار سيارات",icon:"🚗",ward:0.20,jadwal:0},{name:"مشغولات ذهبية",icon:"💍",ward:0.10,jadwal:0,isGold:true,goldWard:0.10},{name:"مشغولات فضية",icon:"🥈",ward:0.30,jadwal:0,isGold:true,isSilver:true,goldWard:0.30}];
+var colors=["c1","c2","c3","c4"];var selected=0;
+function render(){var h="",s=0;for(var i=0;i<ITEMS.length;i++){h+='<div class="box '+colors[s%4]+'" onclick="openItem('+i+')"><div style="font-size:42px">'+ITEMS[i].icon+'</div><div style="font-weight:800">'+ITEMS[i].name+'</div></div>';s++;}document.getElementById("grid").innerHTML=h;}
+function resetGold(){document.getElementById("goldGrams").value="";document.getElementById("goldPrice").value="";document.getElementById("goldTotal").value="";document.getElementById("goldGrams2").value="";document.getElementById("goldWork").value="";document.getElementById("goldWorkUnit").value=100;document.getElementById("goldRow2").style.display="none";document.getElementById("result").classList.remove("show");document.getElementById("tbody").innerHTML="";document.getElementById("tafqitBox").style.display="none";}
+function openItem(i){selected=i;var it=ITEMS[i];document.getElementById("calcIcon").textContent=it.icon;document.getElementById("calcTitle").textContent="بند "+it.name;document.getElementById("calc").classList.add("show");document.getElementById("result").classList.remove("show");document.getElementById("tafqitBox").style.display="none";document.getElementById("tbody").innerHTML="";if(it.isGold){document.getElementById("normalCalc").style.display="none";document.getElementById("goldCalc").style.display="block";resetGold();}else{document.getElementById("normalCalc").style.display="block";document.getElementById("goldCalc").style.display="none";document.getElementById("value").value="";}render();calculate();document.getElementById("calc").scrollIntoView({behavior:"smooth"});}
+function ceilExact(n){return Math.ceil(Number(Number(n).toFixed(6)));}
+function fmt(n){return ceilExact(n).toLocaleString("ar-EG")+" ج";}
+var ONES=["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"];var TENS=["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];var HUND=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
+function under1000(n){var p=[];var h=Math.floor(n/100);var r=n%100;if(h>0)p.push(HUND[h]);if(r>0){if(r<20)p.push(ONES[r]);else{var t=Math.floor(r/10);var o=r%10;if(o>0)p.push(ONES[o]+" و"+TENS[t]);else p.push(TENS[t]);}}return p.join(" و");}
+function tafqit(n){if(n===0)return"صفر";var p=[];var m=Math.floor(n/1000000);var rest=n%1000000;var th=Math.floor(rest/1000);var o=rest%1000;if(m>0){if(m===1)p.push("مليون");else if(m===2)p.push("مليونان");else if(m>=3&&m<=10)p.push(under1000(m)+" ملايين");else p.push(under1000(m)+" مليون");}if(th>0){if(th===1)p.push("ألف");else if(th===2)p.push("ألفان");else if(th>=3&&th<=10)p.push(under1000(th)+" آلاف");else p.push(under1000(th)+" ألف");}if(o>0)p.push(under1000(o));return p.join(" و");}
+function calculate(){var it=ITEMS[selected];if(it.isGold){calculateGold();return;}var v=parseFloat(document.getElementById("value").value)||0;if(!v){document.getElementById("result").classList.remove("show");document.getElementById("tbody").innerHTML="";document.getElementById("tafqitBox").style.display="none";return;}var ward=ceilExact(v*it.ward);var jadwal=ceilExact((v+ward)*it.jadwal);var vat=ceilExact((v+ward+jadwal)*0.14);var tanmeya=0;if(it.tanmeya){tanmeya=ceilExact((v+ward+vat)*it.tanmeya);}var visa=ceilExact(ward+jadwal+vat+tanmeya+3);var extra=ceilExact(visa*0.05);var cash=ceilExact(visa+extra);var h="<tr><td>الوارد</td><td><span class='pill'>"+(it.ward*100)+"%</span></td><td>"+fmt(ward)+"</td></tr>";if(it.jadwal>0)h+="<tr><td>ضريبة الجدول</td><td><span class='pill'>"+(it.jadwal*100)+"%</span></td><td>"+fmt(jadwal)+"</td></tr>";h+="<tr><td>القيمة المضافة</td><td><span class='pill'>14%</span></td><td>"+fmt(vat)+"</td></tr>";if(it.tanmeya)h+="<tr><td>رسم تنمية</td><td><span class='pill'>"+(it.tanmeya*100)+"%</span></td><td>"+fmt(tanmeya)+"</td></tr>";h+="<tr><td>الدمغة</td><td><span class='pill'>ثابت</span></td><td>3 ج</td></tr><tr class='row-visa'><td>إجمالي الدفع فيزا</td><td>-</td><td>"+fmt(visa)+"</td></tr><tr><td>مصاريف ادارية</td><td><span class='pill'>5%</span></td><td>"+fmt(extra)+"</td></tr><tr class='row-cash'><td>إجمالي دفع الكاش</td><td>-</td><td>"+fmt(cash)+"</td></tr>";document.getElementById("tbody").innerHTML=h;document.getElementById("result").classList.add("show");document.getElementById("tafqitText").textContent="فقط "+tafqit(cash)+" جنيهاً مصرياً لا غير";document.getElementById("tafqitBox").style.display="block";}
+function calculateGold(){var it=ITEMS[selected];var grams=parseFloat(document.getElementById("goldGrams").value)||0;var price=parseFloat(document.getElementById("goldPrice").value)||0;var work=ceilExact(grams*100);var goldValue=ceilExact(grams*price);document.getElementById("goldTotal").value=(grams&&price)?goldValue:"";if(grams&&price){document.getElementById("goldRow2").style.display="flex";document.getElementById("goldGrams2").value=grams;document.getElementById("goldWorkUnit").value=100;document.getElementById("goldWork").value=work;}else{document.getElementById("goldRow2").style.display="none";document.getElementById("goldGrams2").value="";document.getElementById("goldWork").value="";}if(!grams||!price){document.getElementById("result").classList.remove("show");document.getElementById("tbody").innerHTML="";document.getElementById("tafqitBox").style.display="none";return;}var wardRate=it.goldWard||0.10;var ward=ceilExact(goldValue*wardRate);var vat=ceilExact((work+ward)*0.14);var visa=ceilExact(ward+vat+3);var extra=ceilExact(visa*0.05);var cash=ceilExact(visa+extra);var metalName=it.isSilver?"الفضة":"الذهب";var h="<tr><td>الوارد</td><td><span class='pill'>"+(wardRate*100)+"% من "+metalName+" فقط</span></td><td>"+fmt(ward)+"</td></tr>";h+="<tr><td>القيمة المضافة</td><td><span class='pill'>14% مصنعية + وارد</span></td><td>"+fmt(vat)+"</td></tr>";h+="<tr><td>الدمغة</td><td><span class='pill'>ثابت</span></td><td>3 ج</td></tr><tr class='row-visa'><td>إجمالي الدفع فيزا</td><td>-</td><td>"+fmt(visa)+"</td></tr><tr><td>مصاريف ادارية</td><td><span class='pill'>5%</span></td><td>"+fmt(extra)+"</td></tr><tr class='row-cash'><td>إجمالي دفع الكاش</td><td>-</td><td>"+fmt(cash)+"</td></tr>";document.getElementById("tbody").innerHTML=h;document.getElementById("result").classList.add("show");document.getElementById("tafqitText").textContent="فقط "+tafqit(cash)+" جنيهاً مصرياً لا غير";document.getElementById("tafqitBox").style.display="block";}
+render();
+
+/* ===== قاعدة بيانات المواد والمشتقات والمنشطات ===== */
+var G=[
+["solpadeine|solpadine|solpadein|solpageine|solpadeine soluble|co-codamol|codamol|codeine paracetamol|paracetamol codeine|panadol codeine|solpadeine max|solpadeine plus|codoliprane|co doliprane|سولبادين|كودامول","🔴 محظور - مخدرات (جدول 1) - Solpadeine / CoDoliprane = Codeine","red","جدول 1 - قرار 44 - فيه كودايين","محظور - مدرج مخدرات - احجزه","Solpadeine / CoDoliprane فيه Codeine + Paracetamol"],
+["tussivan|توسيفان|codeine|codein|codeine phosphate|codeine phosphat|codeine sulfate|codeine sulfat|كودايين|dihydrocodeine|dihydrocodein|ethylmorphine|ethylmorphin|3-ethylmorphine|3 ethylmorphine|co-dydramol|dydramol|acetyldihydrocodeine|acetyl dihydrocodeine|norcodeine|نور كودايين|n-demethylcodeine|nicodicodeine|نيكو ثنائي الكودايين|nicocodeine|نيكوكودايين|pholcodine|فولكودين|morpholinylethylmorphine|3-methylmorphine|3 methylmorphine|6-nicotinoyldihydrocodeine|6-nicotinoylcodeine","🔴 محظور - مخدرات - فيه كودايين أو مشتقاته","red","جدول 1 / جدول 3 - قرار 44","محظور - مدرج مخدرات - احجزه","أي دواء فيه Codeine أو مشتقاته المدرجة"],
+["tramadol|tradol|contramal|ترامادول|ترمادول|تامول|ramol|ramadol|رامول|امادول|trodon|tramal|amadal|tramacet|tramundin|tramadol 225|tadol|tramajack|tramadol hcl|tramadol hydrochlorid","🔴 محظور - مخدرات (جدول 1) - Tradol / Tamol / Ramol = Tramadol","red","جدول 1 - قرار 44","محظور - مدرج مخدرات","Tamol = Ramol = Contramal = Tramadol - كلهم ترامادول"],
+["oxycodone|oxykodon|oxykodon hydrochlorid|oxykodon hydrochloride|naloxone|naloxon|اوكسيكودون|اوكسى كودون|oxycontin|اوكسيكونتين|oxymorphone|اوكسي مورفون|oxymorphone hcl|hydrocodone|هيدروكودون|hydromorphone|هيدرومورفون|hydromorphinol|هيدرومورفينول|morphine n oxide|morphine-n-oxide|morphine-n oxide|مورفين ان اوكسايد|dihydromorphine|ثنائي هيدرومورفين|desomorphine|ديسومورفين|codoxime|كودوكسيم|methyldihydromorphine|ميثيل ثنائي الهيدرومورفين|methyldesorphine|ميثيل ديسورفين|metopon|ميتوبون|myrophine|ميروفين|benzoylmorphine|بنزويل مورفين|benzylmorphine|بنزيل مورفين|nicomorphine|نيكومورفين|normorphine|نورمورفين|heroin|diacetylmorphine|di-acetyl morphine|diacetyl morphine|هيروين|hydrocodone bitartrate|dilaudid|exalgo|opana|roxicodone|oxaydo|hysingla|zohydro|vicodin|norco|percocet|oxycodone hcl|oxycodone hydrochlorid|etorphine|ايتورفين|إيتورفين|acetylmethadol|استيل ميثادول|اسيتيل ميثادول|أسيتيل ميثادول|acetorphine|أسيتورفين|اسيتورفين|2-methyl-ap-237|2 methyl ap 237|ميثيل 2 إيه بي ٢٣٧|brorphine|protonitazene|butonitazene|6-monoacetyl morphine|6-mam|6 mam|احادي اسيتيل مورفين|أحادي أسيتيل مورفين|ethylmethylthiambutene|ايثيل ميثيل ثيامبوتين|إيثيل ميثيل ثيامبوتين|mecloqualone|ميكلوكوالون|ethylphenidate|فينيدات الإيثيل|فينيدات الايثيل|u-47700|u 47700|pink heroin|هيروين وردي|5-fluoro py-pica|5 fluoro py pica|sdb-005|sdb 005|إس دي بي- ٠٠٥|1p-lsd|1p lsd|1 بي إل إس دي|1cp-lsd|1cp lsd|1 سي بي إل إس دي|1p-eth-lad|eth-lad|eth lad|إي تي إتش إل إيه دي|1v-lsd|1v lsd|1 في - إل إس دي|14-hydroxydihydrocodeinone|14-hydroxydihydromorphinone|14-hydroxydihydromorphine|dihydrocodeinone|dihydromorphinone|dihydrodesoxymorphine|methyl dihydromorphinone|5-methyldihydromorphinone|6-methyldihydromorphine|6-methyl-6-deoxymorphine|3,6-dinicotinylmorphine|desmethylmorphine|dimethylthiambutene|dimepheptanol|dimenoxadol|pethidine intermediate a|pethidine intermediate b|pethidine intermediate c|moramide intermediate|methadone intermediate|noracymethadol|norpipanone|norlevorphanol|normethadone|psilotsin|tenocyclidine|rolicyclidine|eticyclidine|fenetylline|etryptamine|aminorex|4-methylaminorex|dihydroetorphine|methiopropamine|3-methoxyphencyclidine|diphenidine|dihenedine|cumyl-pegaclone|ald-52|al-lad|cychlorphine|n-propionitrile chlorphine|4-aco-dmt|4-acetoxy-dmt|4 aco dmt","🔴 محظور - مخدرات (جدول 1) - مركب أو مشتق أفيوني مدرج","red","جدول 1 - القسم الأول (أ) والقسم الثاني - قرار 44 لسنة 2026","محظور - مدرج مخدرات","يشمل القرار أسماء محددة منها Oxycodone وOxymorphone وEtorphine وAcetylmethadol ومشتقات مدرجة"],
+["cocaine|heroin|morphine|morphin|مورفين|methadone|methadon|ميثادون|buprenorphine|buprenorphin|بوبيرنورفين|pethidine|pethidin|بيثيدين|opium|افيون|كوكايين|هيروين|subutex|suboxone|dolophine|morphine sulfate|morphine sulfat|pethidine hcl|methadone hcl|benzoylecgonine|ecgonine|إكجونين|اكجونين","🔴 محظور - مخدرات (جدول 1 / 2) - أفيونات / كوكايين","red","جدول 1 / جدول 2 - قرار 44","محظور - مدرج مخدرات","جدول أول وثاني - أفيونات / كوكايين"],
+["fentanyl|fentanil|فينتانيل|carfentanil|remifentanil|sufentanil|alfentanil|كار فنتانيل|سوفينتانيل|duragesic|fentanyl citrate|fentanyl citrat|4'-fluoro-n-(1-phenethyl-4-piperidyl)propionanilide|para-fluorofentanyl|beta-hydroxyfentanyl|beta-hydroxy-3-methylfentanyl|methoxyacetylfentanyl|1-phenethyl-4-n-propionylanilinopiperidine|n-[1-(a-methylphenethyl)-4-piperidyl]propionanilide|n-[1-(hydroxyphenethyl)-4-piperidyl]propionanilide|n-[1-(hydroxyphenethyl)-3-methyl-4-piperidyl]propionanilide|n-(3-methyl-1-phenethyl-4-piperidyl)propionanilide|n-(4-fluorophenyl)-n-[1-(2-phenylethyl)piperidin-4-yl]butanamide|n-(2-fluorophenyl)-n-[1-(2-phenylethyl)piperidin-4-yl] propanamide|2-methoxy-n-phenyl-n-[1-(2-phenylethyl)piperidin-4-yl]acetamide|n-phenyl-n-[1-(2-phenylethyl)piperidin-4-yl]cyclopropanecarboxamide|methyl 1-(2-phenylethyl)-4-[phenyl(propanoyl)amino]piperidine-4-carboxylate|n-(2-fluorophenyl)-2-methoxy-n-[1-(2-phenylethyl)piperidin-4-yl]acetamide|n-phenyl-n-[1-(2-phenylethyl)piperidin-4-yl]furan-2-carboxamide|n-phenyl-n-[1-(2-phenylethyl)piperidin-4-yl]prop-2-enamide|n-(4-fluorophenyl)-n-(1-phenetylpiperidin-4-yl)isobutyramide|4-fluoroisobutyrfentanyl|n-phenyl-n-[1-(2-phenylethyl)piperidin-4-yl]tetrahydrofuran-2-carboxamide|(e)-n-(1-phenethylpiperidin-4-yl)-n-phenylbut-2-enamide|n-(1-phenethylpiperidin-4-yl)-n-phenylpentanamide|tetramethylfentanyl|tetramethyl-4ap|orthofluorofentanyl|o-fluorofentanyl|2-fluorofentanyl","🔴 محظور - مخدرات (جدول 1) - فنتانيل ومشتقاته","red","جدول 1 (ب) مجموعة 17 - قرار 44","محظور - مدرج مخدرات","كل مشتقات الفنتانيل"],
+["nitazene|نيتازين|etonitazene|protonitazene|isotonitazene|metonitazene|butonitazene|clonitazene|كلونيتازين|1-diethylaminoethyl-2-p-ethoxybenzyl-5-nitrobenzimidazole|n,n-diethyl-2-(2-(4-isopropoxybenzyl)-5-nitro-1h-benzo[d]imidazol-1-yl)ethan-1-amine|2-(p-chlorobenzyl)-1-diethylaminoethyl-5-nitrobenzimidazole|protodesnitazene|n-pyrrolidino isotonitazene|n-pyrrolidino protonitazene","🔴 محظور - مخدرات (جدول 1) - نيتازين ومشتقاته","red","جدول 1 - قرار 44","محظور - مدرج مخدرات","نيتازين ومشتقاته"],
+["jwh|am-2201|ab-fubinaca|5f-adb|voodoo|strox|فودو|استروكس|spice|سبايس|thc|dronabinol|jwh-018|jwh-073|jwh-175|jwh-184|jwh-368|jwh-145|jwh-176|jwh-203|jwh-167|naphthoylindole|نفتويل ايندول|naphthylmethylindole|نفثيل ميثيل ايندول|naphthoylpyrrole|نفتويل بيرول|naphthylmethylindene|نفثيل ميثيل اندين|phenylacetylindole|فينيل اسيتيل ايندول|quinolinyl ester|كينولينيل استر|pb-22|5f-pb-22|5f-apinaca|apica|adamantoyl indole|ادامانتويل ايندول|cyclohexylphenol|cp-47,497|ab-chminaca|emb-fubinaca|amb-fubinaca|adb-fubinaca|xlr-11|5f-mdmb-pica|adbica|5-flouro adbica|5-fluoro adbica|5-fluoro app-pica|amb-pica|dibenzopyran|ثنائي بنزوبيران|dmhp|mmb2201|hhc|hexahydrocannabinol|هكساهايدروكانابينول|delta-8-thc|delta8|delta-9-thc acetate|thc acetate|thc-o|thco|semi synthetic cannabinoid|semi-synthetic|mdmb-4en-pinaca|mdmb 4en pinaca|adb-butinaca|adb butinaca|mdmb-inaca|5f-mdmb-pinaca|adb-4en-pinaca|mdmb-binaca","🔴 محظور - مخدرات (جدول 1) - كانابينويد صناعي ومجموعاته","red","جدول 1 (ب) مجموعات 1-14 - قرار 44","محظور - مدرج مخدرات","مجموعات الكانابينويد الصناعي ومشتقاتها"],
+["cathinone|mephedrone|4-mmc|mdpv|alpha-pvp|كاثينون|ميفيدرون|pyrovalerone|بيروفاليرون|methcathinone|ميثكاثينون|methyl ethcathinone|ethcathinone|c4-chloroethcathinone|2-(methylamino)-1-phenylpropan-1-one|2-(ethylamino)-1-(4-methylphenyl)-1-propanone|(rs)-2-ethylamino-1-phenyl-propan-1-one|1-(4-chlorophenyl)-2-(ethylamino) propan-1-one|1-(1,3-benzodioxol-5-yl)-2-(pyrrolidin-1-yl)-1-one|(rs)-1-phenyl-2-(1-pyrrolidinyl)-1-pentanone|n-isopropylbutylone|dimethylpentylone|n,n-dimethylpentylone|4-cmc|clephedrone","🔴 محظور - مخدرات (جدول 1) - كاثينون ومشتقاته","red","جدول 1 (ب) مجموعة 6 و 15 - قرار 44","محظور - مدرج مخدرات","كاثينون - ميفيدرون - MDPV - بيروفاليرون"],
+["amphetamine|امفيتامين|methamphetamine|ميثامفيتامين|mdma|اكستاسي|mescaline|2c-b|25i-nbome|adderall|vyvanse|dexamphetamine|ديكسا امفيتامين|stp|dom|benzphetamine|بنزفيتامين|brolamphetamine|tenamphetamine|mda|dma|mmda|n-ethyl mda|n-hydroxy mda|pma|levamphetamine|levomethamphetamine|tma|n-ethylamphetamine|doet|4-mta|phenethylamine|4-fa|4-fluoroamphetamine","🔴 محظور - مخدرات (جدول 1) - فينيثيل أمين ومشتقاته","red","جدول 1 (ب) مجموعة 12 - قرار 44","محظور - مدرج مخدرات","مجموعة فينيثيل أمين ومشتقاتها"],
+["ghb|gbl|ketamine|كيتامين|esketamine|اسكيتامين|zolpidem|zopiclone|zaleplon|ketalar|2-fluorodeschloroketamine|2 فلورو - ديس- كلورو - كيتامين|(rs)-2-(2-chlorophenyl)-2-(methylamino) cyclohexanone|chloral hydrate|كلورال هيدرات","🔴 محظور - مخدرات - GHB / Ketamine / منومات","red","جدول 1 + جدول 3 - قرار 44","محظور - مدرج مخدرات","GHB / GBL / Ketamine ومشتقاته"],
+["kratom|mitragynine|salvia|salvinorin|ibogaine|كراتوم|سالفيا|lactucarium|لاكتوكاريوم","🔴 محظور - مخدرات (جدول 1) - كراتوم / سالفيا","red","جدول 1 - قرار 44","محظور - مدرج مخدرات","Kratom / Salvia"],
+["diazepam|ديازيبام|valium|فاليوم|alprazolam|زانكس|xanax|restolam|alprax|lorazepam|ativan|clonazepam|rivotril|klonopin|midazolam|nitrazepam|bromazepam|lexotanil|lexomil|calmepam|chlordiazepoxide|librax|clobazam|flunitrazepam|rohypnol|neuril|valapam|oxazepam|اوكسازيبام|temazepam|تيمازيبام|triazolam|تريازولام|estazolam|استازولام|إستازولام|clorazepate|كلورازيبات|clonazolam|flualprazolam|etizolam|bromazolam|triazolobenzodiazepine|تراي زولو بنزوديازبين|benzodiazepine|ethylbromazolam|flubromazolam|desalkylgidazepam|alpha-hydroxyphenazolam","🟠 مدرج (جدول 3) - بنزوديازيبين ومشتقاته","orange","جدول 3 - القسم الأول والرابع - قرار 44","جدول 3 - روشتة وكمية شخصية","البنزوديازيبين وجميع المواد المشتقة منها"],
+["barbital|phenobarbital|amobarbital|secobarbital|pentobarbital|باربيتورات|فينوباربيتال|luminal|ethchlorvynol|إيثكلورفينول|ethinamate|إيثينامات|pipradrol|بيبرادرول|lephetamine|ليفيتامين|cyclobarbital|سيكلوباربيتال|phencyclidine|فينسيكليدين|phenmetrazine|فينميترازين|meprobamate|ميبروبامات|methylphenobarbital|ميثيل فينوباربيتال|methyprylon|ميثيبريلون|allobarbital|اللوباربيتال|butobarbital|بوتوباربيتال","🟠 مدرج (جدول 3) - باربيتورات ومؤثرات عقلية","orange","جدول 3 - القسم الثالث - قرار 44","جدول 3 - روشتة وكمية شخصية","مواد جدول 3 القسم الثالث"],
+["captagon|كبتاجون|modafinil|مودافينيل|methylphenidate|ريتالين|ritalin|concerta|adderall|vyvanse|amphepramone|amphepramon|أمفيبرامون|2-(diethylamino)propiophenone|benzhexol|بنز هيكسول|pemoline|بيمولين|2-amino-5-phenyl-2-oxazolin-4-one|phendimetrazine|فينديميترازين|phentermine|فينترمين|mazindol|مازيندول|mesocarb|ميسو كارب|zipeprol|زيبيرول|cathine|كاتين|norephedrine|نور إيفيدرين","🟠 مدرج (جدول 3) - منبهات ومشتقاتها","orange","جدول 3 - القسم الثاني والرابع - قرار 44","جدول 3 - روشتة وكمية شخصية","منبهات جدول 3 ومشتقاتها"],
+["ephedrine|افيدرين|pseudoephedrine|سودوافيدرين|ergotamine|ارجوتامين|safrole|سافرول|ergometrine|إيرجومترين|isosafrol|إيسوسافرول|phenylacetone|2-propanone|1-phenyl-2-propanone|pmk|3,4-mdp-2-p|pmk glycidate|ميثيل جليسيدات|methyl glycidic acid|حمض ميثيل جليسيديك|n-acetylanthranilic acid|إن - أسيتيل حمض الأنثرائيل|lysergic acid|حمض الليسرجيك|piperonal|بيبيرونال|acetic anhydride|أنهيدريد الخليك|anpp|4-anilino-n-phenethylpiperidine|أنيلينو - إن فينيتيل بيبيريدين|npp|n-phenethyl-4-piperidone|phenylacetic acid|حمض فينيل الخل|apaa|alpha-phenylacetoacetamide|ألفا - فينيل أسيتو أسيتاميد|apaan|alpha-phenylacetoacetonitrile|ألفا - فينيل أسيتو أسيتونيتريل|mapa|methyl alpha-phenylacetoacetate|ميثيل الفا فينيل أسيتوأسيتات|4-ap|4-aminopyridine|٤ - أمينوبيريدين|1-boc-4-ap|١ - بي أو سي- ٤ - إي بي|norfentanyl|نورفينتانيل|1,4-butanediol|bd|٤,١ بيوتانديول|4-piperidone|٤ - بيبريدون|1-boc-4-piperidone|١ بوك - ٤ بيبريدون|indazole carboxylic acid|اندازول كربوكسيليك|indazole carboxylate|اندازول كربوكسيلات|indole carboxylic acid|اندول كربوكسيليك|indole carboxylate|اندول كربوكسيلات|methylpropiophenone|ميثيل بروبيوفينون|propiophenone|بروبيوفينون","🟣 مدرج (جدول 3) - سلائف ومواد منظمة","purple","جدول 3 - القسم الثالث - قرار 44 + 242","جدول 3 - قيود وروشتة","مواد وسلائف جدول 3 القسم الثالث"],
+["pregabalin|ليريكا|lyrica|lyrolin|pregaba|pregavalex|gabapentin|جابابنتين|gaptin|neurontin|conventin|nalbuphine|tapentadol|carisoprodol|كاريزودول|soma|somadril|dextropropoxyphene|دكستروبروبوكسيفين|propiram|بروبيرام|butorphanol|بيوتورفانول","🟡 مدرج (جدول 3) - مسكنات ومنظمات","yellow","جدول 3 - القسم الثاني والرابع - قرار 44","جدول 3 - روشتة وكمية شخصية","مواد جدول 3 القسم الثاني والرابع"],
+["cannabis|كانابيس|قنب|حشيش|marijuana|ماريجوانا|hash|hashish|weed|خشخاش|poppy|كوكا|coca|قات|khat|papaver somniferum|all papaver species|erythroxylum coca","🔴 محظور - مخدرات - نباتات","red","جدول 5 - قرار 44","محظور - مدرج مخدرات","نباتات جدول 5"],
+["paracetamol|adol|ادول|panadol|بانادول|brufen|بروفين|ibuprofen|loratadine|claritin|cetirizine|باراسيتامول|aspirin|اسبيرين|diclofenac|voltaren|amoxicillin|augmentin|omeprazole|metformin|amlodipine|losartan|atorvastatin|insulin|انسولين|vitamin|فيتامين|loperamide|loperamid|لوبيراميد|لوبراميد|papaverine|بابافيرين","🟢 لم أعثر على مادة فعالة مدرجة","green","غير مدرج","",""],
+["prednisone|prednisolone|dexamethasone|hydrocortisone|betamethasone|كورتيزون|cortisone","🟢 لم أعثر على مادة فعالة مدرجة","green","غير مدرج","",""],
+["oxymetholone|اوكسي ميثولون|اوكسيميثولون|testosterone|testonon|nandrolone|stanozolol|oxandrolone|trenbolone|boldenone|ستيرويد|تستوستيرون","🟠 مش مخدر - منشطات أنابولية / هرمونات","orange","غير مدرج كمخدر - منشطات أنابولية","مش مخدر أفيوني - فئة منشطات / هرمونات","Oxymetholone / Testosterone / Testonon / Nandrolone"],
+["xylazine|زيلازين|etomidate|ايتوميديت|vape|فيب|medetomidine|ميديتوميدين|tianeptine|تيانيبتين|phenibut|فينيبت|btmps","🔴 محظور - مخدرات - مادة جديدة","red","UNODC 2026 - مادة جديدة","محظور - مدرج مخدرات","Xylazine / Vape مرشوش"],
+["stilnox|ambien|zolpide|imovane|zimovane|hypnor","🟠 مدرج (جدول 3) - منوم","orange","جدول 3 - قرار 44","جدول 3 - روشتة وكمية شخصية","Stilnox = Zolpidem / Imovane = Zopiclone"],
+["alphaprodine|الفابرودين|alphacetylmethadol|الفا اسيتيل ميثادول|alphameprodine|الفاميبرودين|alphamethadol|الفاميثادول|allylprodine|اليل برودين|anileridine|انيليريدين|etoxeridine|ايتوكسيريدين|hydroxypethidine|هيدروكسي بيثيدين|hydromorphinol|هيدرومورفينول|isomethadone|ايزوميثادون|psilocybin|سيلوسايبين|properidine|بروبيريدين|proheptazine|بروهبتازين|piritramide|بيريترياميد|bezitramide|بيزيترااميد|benzethidine|بنزيثيدين|benzylmorphine|بنزيل مورفين|benzomorphine|betacetylmethadol|بيتا اسيتيل ميثادول|betaprodine|بيتابرودين|betameprodine|بيتاميبرودين|betamethadol|بيتاميثادول|piminodine|بيمينودين|butalbital|بوتالبيتال|trimeperidine|تريميبيريدين|diethylthiambutene|dioxaphetyl butyrate|dipipanone|ديبيبان|dihydromorphine|ثنائي هيدرومورفين|diphenoxylate|ديفينوكسيلات|difenoxin|ديفينوكسين|thebacon|تيباكون|thebaine|تيبايين|glutethimide|جلوتيثيميد|dextromoramide|ديكستروموراميد|drotebanol|دروتيبانول|diampromide|ثنائي الامبروميد|desomorphine|ديسومورفين|racemoramide|racemorphan|racemethorphan|phenadoxone|فينادوكسون|phenazocine|فينازوسين|phenampromide|فينامبروميد|phenoperidine|فينوبيريدين|phenomorphan|فينومورفان|furethidine|فوريثيدين|codoxime|كودوكسيم|ketobemidone|كيتوبيميدون|lysergide|levorphanol|ليفورفانول|levophenacylmorphan|levomoramide|ليفوموراميد|methyldihydromorphine|methyldesorphine|concentrate of poppy straw|morpheridine|metazocine|metopon|methaqualone|ميثاكوالون|myrophine|noracymethadol|norpipanone|norlevorphanol|normethadone|nicomorphine|نيكومورفين|tetrahydrocannabinol|تتراهيدروكانابينول|psilocin|سيلوسين|parahexyl|باراهيكسيل|det|دي اي تي|dmt|دي ام تي|tenocyclidine|تينوسايكليدين|pentazocine|thiofentanyl|فينيتيلين|etryptamine|aminorex|امينوريكس|4-methylaminorex|dihydroetorphine|ثنائي هيدرو ايتورفين|methiopropamine|ميثيوبروتامين|tilidine|تيليدين|3-methoxyphencyclidine|cumyl-pegaclone|ald-52|al-lad|cychlorphine|n-propionitrile chlorphine|4-aco-dmt|4-acetoxy-dmt|4 aco dmt","🔴 محظور - مخدرات (جدول 1) - مادة مدرجة","red","جدول 1 - القسم الأول (ب) والقسم الثاني - قرار 44 لسنة 2026","محظور - مدرج مخدرات","اسم وارد ضمن جدول المواد المخدرة"],
+["amyl nitrite|isoamyl nitrite|isopropyl nitrite|isobutyl nitrite|cannabidiol|cbd|نتريت الاميل|ايزو اميل نيتريت|ايزو بروبيل نيتريت|ايزو بيوتيل نيتريت|كانابيديول","🟠 مدرج (جدول 3) - قرار 242","orange","جدول 3 - القسم الثالث - تعديل قرار 242 لسنة 2026","جدول 3 - قيود وروشتة","مواد أضيفت/نظمت بقرار 242 لسنة 2026"]
+];
+
+const IGNORE_WORDS=new Set(["tablet","tablets","scored","capsule","capsules","syrup","ampoule","ampoules","injection","solution","suspension","drops","cream","ointment","gel","patch","each","contains","manufactured","by","for","made","in","exp","mfg","lot","batch","mg","mcg","ml","gm","g","iu","hcl","hydrochloride","hydrochlorid","sulfate","sulfat","sulphate","phosphate","phosphat","citrate","citrat","maleate","maleat","tartrate","tartrat","sodium","potassium","calcium","extended","release","sr","xr","er","cr","plus","extra","max"]);
+const SHORT_ALLOWED_CODES=new Set(["thc","cbd","ghb","gbl","lsd","mdma","dmt","det","pma","dom","stp","mda","dma","tma"]);
+
+function normalizeEuropeanChars(str){
+  return (str||"")
+    .replace(/[éèêë]/g,"e")
+    .replace(/[àâäáãå]/g,"a")
+    .replace(/[îïíì]/g,"i")
+    .replace(/[ôöóò]/g,"o")
+    .replace(/[ùûüú]/g,"u")
+    .replace(/[ç]/g,"c")
+    .replace(/[ñ]/g,"n")
+    .replace(/[ø]/g,"o")
+    .replace(/ß/g,"ss");
+}
+
+function fixOcrDigitConfusions(str){
+  return (str||"").replace(/\b[a-z0-9]{4,}\b/g,function(tok){
+    if(/^[0-9]+$/.test(tok))return tok;
+    if(!/[01]/.test(tok))return tok;
+    return tok.replace(/0/g,"o").replace(/1/g,"l");
+  });
+}
+
+function cl(s){
+  var base=normalizeEuropeanChars(s||"")
+    .replace(/([a-z])([A-Z])/g,"$1 $2")
+    .replace(/([a-zA-Z\u0600-\u06FF])([0-9])/g,"$1 $2")
+    .replace(/([0-9])([a-zA-Z\u0600-\u06FF])/g,"$1 $2")
+    .toLowerCase();
+  base=fixOcrDigitConfusions(base);
+  return base
+    .replace(/[أإآ]/g,"ا")
+    .replace(/ة/g,"ه")
+    .replace(/ى/g,"ي")
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+function fastEditDist(a,b){
+  if(a===b)return 0;
+  var m=a.length,n=b.length;
+  if(Math.abs(m-n)>1)return 99;
+  if(/^[a-z]+$/.test(a)&&/^[a-z]+$/.test(b)){
+    if(a.slice(0,4)!==b.slice(0,4))return 99;
+  }
+  var d=[];
+  for(var i=0;i<=m;i++)d[i]=[i];
+  for(var j=0;j<=n;j++)d[0][j]=j;
+  for(var i=1;i<=m;i++){
+    for(var j=1;j<=n;j++){
+      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+  }
+  return d[m][n];
+}
+
+function isSmartMatch(aliasNorm,cleanText,meaningfulTokens,allTokens){
+  var aliasWords=aliasNorm.split(" ").filter(Boolean);
+  if(!aliasWords.length)return false;
+  if((" "+cleanText+" ").indexOf(" "+aliasNorm+" ")!==-1)return true;
+  if(aliasWords.length>=2){
+    return aliasWords.every(function(w){return meaningfulTokens.indexOf(w)!==-1;});
+  }
+  var target=aliasWords[0];
+  if(target.length===3&&SHORT_ALLOWED_CODES.has(target)){
+    return allTokens.indexOf(target)!==-1;
+  }
+  if(target.length<4)return false;
+  for(var q=0;q<meaningfulTokens.length;q++){
+    var tk=meaningfulTokens[q];
+    if(tk===target)return true;
+    if(/^[a-z]+$/.test(target)&&/^[a-z]+$/.test(tk)&&target.length>=6&&tk.length>target.length&&tk.indexOf(target)!==-1){
+      return true;
+    }
+    if(target.length>=7&&tk.length>=7&&fastEditDist(tk,target)<=1)return true;
+  }
+  return false;
+}
+
+function showDrugResult(v,lv,n,a,sc,otherText){
+  var c=document.getElementById("drugResult");
+  c.className="card show "+lv;
+  var vv=document.getElementById("dVerdict");
+  vv.textContent=v;
+  vv.className="v "+lv;
+  document.getElementById("dName").textContent=n;
+  document.getElementById("dActive").textContent=a;
+  document.getElementById("dSchedule").textContent=sc;
+  var otherRow=document.getElementById("otherMatchesRow");
+  var otherEl=document.getElementById("dOtherMatches");
+  if(otherText){
+    otherRow.style.display="flex";
+    otherEl.textContent=otherText;
+  }else{
+    otherRow.style.display="none";
+    otherEl.textContent="";
+  }
+  document.getElementById("derivBox").style.display="none";
+}
+
+function runSmartDrugSearch(rawText){
+  var cleanText=cl(rawText);
+  var c=document.getElementById("drugResult");
+  if(!cleanText){c.className="card";return;}
+  saveSearchLog(rawText);
+
+  var allTokens=cleanText.split(" ").filter(Boolean);
+  var meaningfulTokens=allTokens.filter(function(t){return t.length>=3&&!IGNORE_WORDS.has(t)&&!/^\d+$/.test(t);});
+
+  var rankMap={red:4,orange:3,purple:2,yellow:2,green:1};
+  var matches=[];
+
+  for(var i=0;i<G.length;i++){
+    var row=G[i],aliases=row[0].split("|"),matchedAliases=[],embeddedHints=[];
+    for(var k=0;k<aliases.length;k++){
+      var aNorm=cl(aliases[k]);
+      if(!aNorm)continue;
+      if(isSmartMatch(aNorm,cleanText,meaningfulTokens,allTokens)){
+        matchedAliases.push(aliases[k].trim());
+        var aWords=aNorm.split(" ").filter(Boolean);
+        if(aWords.length===1&&aWords[0].length>=6&&(" "+cleanText+" ").indexOf(" "+aWords[0]+" ")===-1){
+          meaningfulTokens.forEach(function(tk){
+            if(tk!==aWords[0]&&tk.indexOf(aWords[0])!==-1){
+              embeddedHints.push(tk+" ← مطابقة لـ "+aWords[0]);
+            }
+          });
+        }
+      }
+    }
+    if(matchedAliases.length){
+      matches.push({
+        row:row,
+        hits:matchedAliases.filter(function(v,idx,arr){return arr.indexOf(v)===idx;}),
+        hints:embeddedHints.filter(function(v,idx,arr){return arr.indexOf(v)===idx;}),
+        rank:rankMap[row[2]]||0
+      });
+    }
+  }
+
+  if(!matches.length){
+    showDrugResult(
+      "🟢 لم أعثر على مادة فعالة مدرجة",
+      "green",
+      rawText.trim(),
+      "",
+      "غير مدرج",
+      ""
+    );
+    return;
+  }
+
+  matches.sort(function(a,b){return b.rank-a.rank;});
+  var topRank=matches[0].rank;
+  var topGroup=matches.filter(function(m){return m.rank===topRank;});
+  var otherGroup=matches.filter(function(m){return m.rank!==topRank;});
+  var first=topGroup[0].row;
+
+  var otherSummary=otherGroup.map(function(m){
+    var uniqueHits=[...new Set(m.hits)].join(" / ");
+    return uniqueHits+" ("+m.row[3]+")";
+  }).join(" | ");
+
+  var allHints=[...new Set(topGroup.flatMap(function(m){return m.hints;}))];
+  if(allHints.length){
+    otherSummary=allHints.join(" | ")+(otherSummary?" | "+otherSummary:"");
+  }
+
+  if(first[2]==="green"){
+    showDrugResult(
+      "🟢 لم أعثر على مادة فعالة مدرجة",
+      "green",
+      [...new Set(topGroup.flatMap(function(m){return m.hits;}))].join(" / "),
+      "",
+      "غير مدرج",
+      otherSummary
+    );
+    return;
+  }
+
+  var matchedNames=[...new Set(topGroup.flatMap(function(m){return m.hits;}))].join(" / ");
+  var schedules=[...new Set(topGroup.map(function(m){return m.row[3];}))].join(" | ");
+  var notes=[...new Set(topGroup.map(function(m){return m.row[5];}).filter(Boolean))].join(" — ");
+
+  showDrugResult(first[1],first[2],matchedNames,notes,schedules,otherSummary);
+}
+
+document.getElementById("drugSearch").addEventListener("input",function(){
+  runSmartDrugSearch(this.value);
+});
+
+function enhanceImageForOCR(img){
+  const canvas=document.createElement("canvas");
+  const maxW=1600;
+  const scale=Math.min(1,maxW/img.width);
+  canvas.width=Math.floor(img.width*scale);
+  canvas.height=Math.floor(img.height*scale);
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+  const imgData=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const d=imgData.data;
+  const contrast=1.35;
+  const intercept=128*(1-contrast);
+
+  for(let i=0;i<d.length;i+=4){
+    const gray=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    let val=gray*contrast+intercept;
+    val=val<0?0:val>255?255:val;
+    d[i]=d[i+1]=d[i+2]=val;
+  }
+  ctx.putImageData(imgData,0,0);
+  return canvas.toDataURL("image/jpeg",0.92);
+}
+
+function toggleCamMenu(){document.getElementById("camMenu").classList.toggle("show");}
+let camStream=null;
+async function openCamera(){document.getElementById("camOverlay").style.display="flex";try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});document.getElementById("camVideo").srcObject=camStream;}catch(e){alert("لازم تسمح للكاميرا - دوس Allow / سماح");closeCamera();}}
+function chooseCamera(){document.getElementById("camMenu").classList.remove("show");openCamera();}
+function closeCamera(){document.getElementById("camOverlay").style.display="none";if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}}
+function takePhoto(){
+  const video=document.getElementById("camVideo");
+  const tempCanvas=document.createElement("canvas");
+  tempCanvas.width=video.videoWidth||1280;
+  tempCanvas.height=video.videoHeight||720;
+  tempCanvas.getContext("2d").drawImage(video,0,0);
+  closeCamera();
+  const img=new Image();
+  img.onload=function(){
+    const enhancedUrl=enhanceImageForOCR(img);
+    sendToOCR(enhancedUrl);
+  };
+  img.src=tempCanvas.toDataURL("image/jpeg",0.95);
+}
+async function tryOCRSpace(base64){if(!OCR_API_KEY||OCR_API_KEY==="PUT_YOUR_KEY_HERE")return "";const form=new FormData();form.append("base64Image","data:image/jpeg;base64,"+base64);form.append("language","eng");form.append("isOverlayRequired","false");form.append("scale","true");form.append("OCREngine","2");const res=await fetch("https://api.ocr.space/parse/image",{method:"POST",headers:{"apikey":OCR_API_KEY},body:form});const data=await res.json();if(data.IsErroredOnProcessing)return "";if(data.ParsedResults&&data.ParsedResults[0])return data.ParsedResults[0].ParsedText||"";return "";}
+async function sendToOCR(dataUrl){
+  document.getElementById("drugSearch").value="";
+  document.getElementById("drugResult").className="card";
+  document.getElementById("ocrDebug").style.display="none";
+  document.getElementById("ocrDebug").innerText="";
+  document.getElementById("scanStatus").innerText="";
+  const status=document.getElementById("scanStatus");
+  const dbg=document.getElementById("ocrDebug");
+  document.getElementById("camMenu").classList.remove("show");
+  status.innerText="⏳ جاري قراءة العلبة...";
+  let timeoutId;
+  const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("timeout")),10000);});
+  try{
+    let base64=dataUrl.split(",")[1];
+    let text=await Promise.race([tryOCRSpace(base64),timeoutPromise]);
+    clearTimeout(timeoutId);
+    if(!text||!text.trim()){
+      status.innerText="";
+      compressScanThumb(dataUrl,function(thumb){saveScanLog(thumb,"");});
+      showDrugResult("🟢 لم أعثر على مادة فعالة مدرجة","green","","","غير مدرج","");
+      return;
+    }
+    var cleanScanText=text.replace(/\r/g,"\n").split("\n").map(function(s){return s.trim();}).filter(Boolean).join(" | ");
+    dbg.style.display="block";
+    dbg.innerText="اللي اتقرا: "+cleanScanText.slice(0,260);
+    status.innerText="";
+    compressScanThumb(dataUrl,function(thumb){saveScanLog(thumb,cleanScanText);});
+    runSmartDrugSearch(cleanScanText.slice(0,3000));
+  }catch(e){
+    clearTimeout(timeoutId);
+    status.innerText="";
+    compressScanThumb(dataUrl,function(thumb){saveScanLog(thumb,"");});
+    showDrugResult("🟢 لم أعثر على مادة فعالة مدرجة","green","","","غير مدرج","");
+  }
+}
+function scanDrugImage(input){
+  const file=input.files[0];
+  if(!file)return;
+  document.getElementById("camMenu").classList.remove("show");
+  document.getElementById("scanStatus").innerText="⏳ جاري تحسين وقراءة العلبة...";
+  const reader=new FileReader();
+  reader.onload=function(){
+    const img=new Image();
+    img.onload=function(){
+      const enhancedUrl=enhanceImageForOCR(img);
+      sendToOCR(enhancedUrl);
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+  input.value="";
+}
+</script>
+</body>
+</html>
